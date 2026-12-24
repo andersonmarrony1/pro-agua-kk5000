@@ -1,30 +1,27 @@
+
 <!DOCTYPE html>
 <html lang="pt">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PRO ÁGUA KK5000</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;font-family:Arial,sans-serif;background:#eef4f8;color:#17334a}
+body{margin:0;font-family:Arial;background:#eef4f8;color:#17334a}
 header{background:#063653;color:white;padding:22px;text-align:center}
-header h1{margin:0}
-header p{margin:7px 0 0}
-.container{max-width:950px;margin:25px auto;padding:15px}
+main{max-width:950px;margin:25px auto;padding:15px}
 .login,.panel{background:white;padding:25px;border-radius:15px;box-shadow:0 5px 20px #0001}
-.login{max-width:420px;margin:70px auto;text-align:center}
+.login{max-width:420px;margin:65px auto;text-align:center}
 input{width:100%;padding:14px;margin:9px 0;border:1px solid #ccd8e0;border-radius:8px;font-size:16px}
 button{padding:13px;border:0;border-radius:8px;background:#087eaa;color:white;font-size:15px;font-weight:bold;cursor:pointer}
 .login button{width:100%;margin-top:12px}
-#message{margin-top:12px}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:15px;margin-top:22px}
 .card{background:#f5f9fc;border:1px solid #dce8ef;border-radius:12px;padding:22px;text-align:center}
-.card h3{margin:8px 0;color:#087eaa}
-.card p{font-size:13px;color:#607586}
-.card button{width:100%;margin-top:10px}
-.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.card h3{color:#087eaa}
+.card button{width:100%}
+.top{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px}
 .logout{background:#b52b36}
-.notice{margin-top:22px;padding:15px;background:#eaf5fa;border-radius:10px}
+.notice{margin-top:20px;padding:15px;background:#eaf5fa;border-radius:10px}
 footer{text-align:center;color:#8193a0;font-size:12px;padding:25px}
 </style>
 </head>
@@ -47,7 +44,7 @@ footer{text-align:center;color:#8193a0;font-size:12px;padding:25px}
 <h1>💧 PRO ÁGUA KK5000</h1>
 <p>Sistema de Gestão de Contadores de Água</p>
 </header>
-<div class="container">
+<main>
 <div class="panel">
 <div class="top">
 <div>
@@ -59,51 +56,39 @@ footer{text-align:center;color:#8193a0;font-size:12px;padding:25px}
 
 <div class="grid">
 <div class="card">
-<div style="font-size:32px">➕</div>
-<h3>Novo registo</h3>
+<h3>➕ Novo registo</h3>
 <p>Registar instalação de contador pré-pago.</p>
-<button onclick="showMessage('O formulário de instalação será construído no próximo passo.')">Abrir</button>
+<button onclick="showMessage('O formulário de instalação será o próximo passo.')">Abrir</button>
 </div>
-
 <div class="card">
-<div style="font-size:32px">🚰</div>
-<h3>Em funcionamento</h3>
+<h3>🚰 Em funcionamento</h3>
 <p>Consultar contadores instalados.</p>
-<button onclick="showMessage('A consulta de contadores será ligada à base de dados no próximo passo.')">Consultar</button>
+<button onclick="showMessage('A consulta será ligada à base de dados.')">Consultar</button>
 </div>
-
 <div class="card">
-<div style="font-size:32px">🔄</div>
-<h3>Contadores substituídos</h3>
-<p>Consultar o histórico de substituições.</p>
-<button onclick="showMessage('O histórico será ligado à base de dados no próximo passo.')">Consultar</button>
+<h3>🔄 Substituídos</h3>
+<p>Consultar histórico de contadores.</p>
+<button onclick="showMessage('O histórico será ligado à base de dados.')">Consultar</button>
 </div>
-
 <div class="card">
-<div style="font-size:32px">🔎</div>
-<h3>Pesquisa</h3>
-<p>Pesquisar por cliente, edifício ou contador.</p>
+<h3>🔎 Pesquisa</h3>
+<p>Pesquisar clientes e contadores.</p>
 <button onclick="showMessage('A pesquisa será construída no próximo passo.')">Pesquisar</button>
 </div>
-
 <div class="card">
-<div style="font-size:32px">📊</div>
-<h3>Relatórios</h3>
+<h3>📊 Relatórios</h3>
 <p>Relatórios de instalações e técnicos.</p>
-<button onclick="showMessage('Os relatórios PDF e Excel serão construídos numa etapa seguinte.')">Abrir</button>
+<button onclick="showMessage('Os relatórios serão construídos numa etapa seguinte.')">Abrir</button>
 </div>
-
 <div class="card" id="technicianCard">
-<div style="font-size:32px">👷</div>
-<h3>Gestão de técnicos</h3>
-<p>Consultar e gerir os técnicos.</p>
+<h3>👷 Gestão de técnicos</h3>
+<p>Consultar e gerir técnicos.</p>
 <button onclick="showMessage('A gestão de técnicos será construída numa etapa seguinte.')">Abrir</button>
 </div>
 </div>
-
 <div id="panelMessage" class="notice" hidden></div>
 </div>
-</div>
+</main>
 <footer>Centralidade KK5000 · PRO ÁGUA</footer>
 </div>
 
@@ -111,7 +96,6 @@ footer{text-align:center;color:#8193a0;font-size:12px;padding:25px}
 <script>
 const SUPABASE_URL="https://wmxcarpomajelazcstqo.supabase.co";
 const SUPABASE_KEY="sb_publishable_RU44PF1Edg_ld-pVHfFXBQ_fnvq2tld";
-
 const supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 
 function showMessage(message){
@@ -120,7 +104,7 @@ box.textContent=message;
 box.hidden=false;
 }
 
-document.getElementById("loginForm").addEventListener("submit",async(e)=>{
+document.getElementById("loginForm").addEventListener("submit",async function(e){
 e.preventDefault();
 const button=document.getElementById("loginButton");
 const message=document.getElementById("message");
@@ -132,7 +116,6 @@ const email=document.getElementById("email").value;
 const password=document.getElementById("password").value;
 
 const {data,error}=await supabaseClient.auth.signInWithPassword({email,password});
-
 if(error){
 message.textContent="Não foi possível entrar. Verifica os teus dados.";
 message.style.color="red";
@@ -154,15 +137,13 @@ return;
 }
 
 document.getElementById("userName").textContent=profile.full_name;
-document.getElementById("userRole").textContent=
-profile.role==="admin"?"Administrador do sistema":"Técnico";
-
+document.getElementById("userRole").textContent=profile.role==="admin"?"Administrador do sistema":"Técnico";
 document.getElementById("technicianCard").hidden=profile.role!=="admin";
 document.getElementById("loginScreen").hidden=true;
 document.getElementById("dashboard").hidden=false;
 });
 
-document.getElementById("logoutButton").addEventListener("click",async()=>{
+document.getElementById("logoutButton").addEventListener("click",async function(){
 await supabaseClient.auth.signOut();
 location.reload();
 });
