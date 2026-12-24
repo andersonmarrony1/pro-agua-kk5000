@@ -104,7 +104,11 @@ document.getElementById("loginForm").addEventListener("submit", async (e)=>{
  }
 
  message.style.color="green";
- message.textContent="Bem-vindo, "+profile.full_name+"!";
+ document.getElementById("loginForm").innerHTML = `
+<h2>Bem-vindo, ${profile.full_name}!</h2>
+<p>PRO ÁGUA KK5000</p>
+<button onclick="location.reload()">Sair</button>
+`;
 });
 </script>
 </body>
