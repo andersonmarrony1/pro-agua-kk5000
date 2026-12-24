@@ -6,109 +6,165 @@
 <title>PRO ÁGUA KK5000</title>
 <style>
 *{box-sizing:border-box}
-body{
- margin:0;font-family:Arial,sans-serif;
- background:linear-gradient(135deg,#062b49,#087eaa);
- min-height:100vh;display:flex;
- align-items:center;justify-content:center;
- padding:20px;color:#17334a
-}
-.container{
- background:white;width:100%;max-width:420px;
- padding:30px;border-radius:18px;
- box-shadow:0 10px 35px #001a3344;text-align:center
-}
-.logo{font-size:45px}
-h1{color:#087eaa;margin-bottom:5px}
-.subtitle{color:#667788;margin-bottom:28px}
-input{
- width:100%;padding:15px;margin:9px 0;
- border:1px solid #ccd8e0;border-radius:9px;
- font-size:16px
-}
-button{
- width:100%;padding:15px;margin-top:15px;
- border:0;border-radius:9px;
- background:#087eaa;color:white;
- font-size:16px;font-weight:bold
-}
-button:disabled{opacity:.6}
-#message{margin-top:15px;font-size:14px}
-footer{margin-top:25px;color:#8293a0;font-size:12px}
+body{margin:0;font-family:Arial,sans-serif;background:#eef4f8;color:#17334a}
+header{background:#063653;color:white;padding:22px;text-align:center}
+header h1{margin:0}
+header p{margin:7px 0 0}
+.container{max-width:950px;margin:25px auto;padding:15px}
+.login,.panel{background:white;padding:25px;border-radius:15px;box-shadow:0 5px 20px #0001}
+.login{max-width:420px;margin:70px auto;text-align:center}
+input{width:100%;padding:14px;margin:9px 0;border:1px solid #ccd8e0;border-radius:8px;font-size:16px}
+button{padding:13px;border:0;border-radius:8px;background:#087eaa;color:white;font-size:15px;font-weight:bold;cursor:pointer}
+.login button{width:100%;margin-top:12px}
+#message{margin-top:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:15px;margin-top:22px}
+.card{background:#f5f9fc;border:1px solid #dce8ef;border-radius:12px;padding:22px;text-align:center}
+.card h3{margin:8px 0;color:#087eaa}
+.card p{font-size:13px;color:#607586}
+.card button{width:100%;margin-top:10px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.logout{background:#b52b36}
+.notice{margin-top:22px;padding:15px;background:#eaf5fa;border-radius:10px}
+footer{text-align:center;color:#8193a0;font-size:12px;padding:25px}
 </style>
 </head>
 <body>
+
+<div id="loginScreen" class="login">
+<div style="font-size:45px">💧</div>
+<h1 style="color:#087eaa">PRO ÁGUA KK5000</h1>
+<p>Gestão e controlo de contadores de água</p>
+<form id="loginForm">
+<input id="email" type="email" placeholder="E-mail" required>
+<input id="password" type="password" placeholder="Palavra-passe" required>
+<button id="loginButton" type="submit">Entrar no sistema</button>
+</form>
+<div id="message"></div>
+</div>
+
+<div id="dashboard" hidden>
+<header>
+<h1>💧 PRO ÁGUA KK5000</h1>
+<p>Sistema de Gestão de Contadores de Água</p>
+</header>
 <div class="container">
- <div class="logo">💧</div>
- <h1>PRO ÁGUA KK5000</h1>
- <p class="subtitle">Gestão e controlo de contadores de água</p>
+<div class="panel">
+<div class="top">
+<div>
+<h2>Bem-vindo, <span id="userName"></span></h2>
+<p id="userRole"></p>
+</div>
+<button class="logout" id="logoutButton">Sair</button>
+</div>
 
- <form id="loginForm">
-  <input id="email" type="email" placeholder="E-mail" required>
-  <input id="password" type="password" placeholder="Palavra-passe" required>
-  <button id="loginButton" type="submit">Entrar no sistema</button>
- </form>
+<div class="grid">
+<div class="card">
+<div style="font-size:32px">➕</div>
+<h3>Novo registo</h3>
+<p>Registar instalação de contador pré-pago.</p>
+<button onclick="showMessage('O formulário de instalação será construído no próximo passo.')">Abrir</button>
+</div>
 
- <div id="message"></div>
- <footer>Centralidade KK5000 · Sistema de Gestão de Água</footer>
+<div class="card">
+<div style="font-size:32px">🚰</div>
+<h3>Em funcionamento</h3>
+<p>Consultar contadores instalados.</p>
+<button onclick="showMessage('A consulta de contadores será ligada à base de dados no próximo passo.')">Consultar</button>
+</div>
+
+<div class="card">
+<div style="font-size:32px">🔄</div>
+<h3>Contadores substituídos</h3>
+<p>Consultar o histórico de substituições.</p>
+<button onclick="showMessage('O histórico será ligado à base de dados no próximo passo.')">Consultar</button>
+</div>
+
+<div class="card">
+<div style="font-size:32px">🔎</div>
+<h3>Pesquisa</h3>
+<p>Pesquisar por cliente, edifício ou contador.</p>
+<button onclick="showMessage('A pesquisa será construída no próximo passo.')">Pesquisar</button>
+</div>
+
+<div class="card">
+<div style="font-size:32px">📊</div>
+<h3>Relatórios</h3>
+<p>Relatórios de instalações e técnicos.</p>
+<button onclick="showMessage('Os relatórios PDF e Excel serão construídos numa etapa seguinte.')">Abrir</button>
+</div>
+
+<div class="card" id="technicianCard">
+<div style="font-size:32px">👷</div>
+<h3>Gestão de técnicos</h3>
+<p>Consultar e gerir os técnicos.</p>
+<button onclick="showMessage('A gestão de técnicos será construída numa etapa seguinte.')">Abrir</button>
+</div>
+</div>
+
+<div id="panelMessage" class="notice" hidden></div>
+</div>
+</div>
+<footer>Centralidade KK5000 · PRO ÁGUA</footer>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-const SUPABASE_URL = "https://wmxcarpomajelazcstqo.supabase.co";
-const SUPABASE_KEY = "sb_publishable_RU44PF1Edg_ld-pVHfFXBQ_fnvq2tld";
+const SUPABASE_URL="https://wmxcarpomajelazcstqo.supabase.co";
+const SUPABASE_KEY="sb_publishable_RU44PF1Edg_ld-pVHfFXBQ_fnvq2tld";
 
-const supabaseClient = window.supabase.createClient(
- SUPABASE_URL,
- SUPABASE_KEY
-);
+const supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 
-document.getElementById("loginForm").addEventListener("submit", async (e)=>{
- e.preventDefault();
+function showMessage(message){
+const box=document.getElementById("panelMessage");
+box.textContent=message;
+box.hidden=false;
+}
 
- const button=document.getElementById("loginButton");
- const message=document.getElementById("message");
+document.getElementById("loginForm").addEventListener("submit",async(e)=>{
+e.preventDefault();
+const button=document.getElementById("loginButton");
+const message=document.getElementById("message");
+button.disabled=true;
+button.textContent="A verificar...";
+message.textContent="";
 
- button.disabled=true;
- button.textContent="A verificar...";
- message.textContent="";
+const email=document.getElementById("email").value;
+const password=document.getElementById("password").value;
 
- const email=document.getElementById("email").value;
- const password=document.getElementById("password").value;
+const {data,error}=await supabaseClient.auth.signInWithPassword({email,password});
 
- const {data,error}=await supabaseClient.auth.signInWithPassword({
-  email,password
- });
+if(error){
+message.textContent="Não foi possível entrar. Verifica os teus dados.";
+message.style.color="red";
+button.disabled=false;
+button.textContent="Entrar no sistema";
+return;
+}
 
- if(error){
-  message.textContent="Não foi possível entrar. Verifica os teus dados.";
-  message.style.color="red";
-  button.disabled=false;
-  button.textContent="Entrar no sistema";
-  return;
- }
+const {data:profile,error:profileError}=await supabaseClient
+.from("profiles").select("full_name,role").eq("id",data.user.id).single();
 
- const {data:profile,error:profileError}=await supabaseClient
-  .from("profiles")
-  .select("full_name,role")
-  .eq("id",data.user.id)
-  .single();
+if(profileError||!profile){
+message.textContent="Perfil não encontrado. Contacta o administrador.";
+message.style.color="red";
+await supabaseClient.auth.signOut();
+button.disabled=false;
+button.textContent="Entrar no sistema";
+return;
+}
 
- if(profileError || !profile){
-  message.textContent="Perfil não encontrado. Contacta o administrador.";
-  message.style.color="red";
-  await supabaseClient.auth.signOut();
-  button.disabled=false;
-  button.textContent="Entrar no sistema";
-  return;
- }
+document.getElementById("userName").textContent=profile.full_name;
+document.getElementById("userRole").textContent=
+profile.role==="admin"?"Administrador do sistema":"Técnico";
 
- message.style.color="green";
- document.getElementById("loginForm").innerHTML = `
-<h2>Bem-vindo, ${profile.full_name}!</h2>
-<p>PRO ÁGUA KK5000</p>
-<button onclick="location.reload()">Sair</button>
-`;
+document.getElementById("technicianCard").hidden=profile.role!=="admin";
+document.getElementById("loginScreen").hidden=true;
+document.getElementById("dashboard").hidden=false;
+});
+
+document.getElementById("logoutButton").addEventListener("click",async()=>{
+await supabaseClient.auth.signOut();
+location.reload();
 });
 </script>
 </body>
