@@ -1,696 +1,275 @@
-
 <!DOCTYPE html>
 <html lang="pt">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PRO ÁGUA KK5000</title>
-
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 *{box-sizing:border-box}
-body{
- margin:0;
- font-family:Arial,sans-serif;
- background:#eef4f8;
- color:#17334a;
-}
-header{
- background:#063653;
- color:white;
- padding:20px;
- text-align:center;
-}
-main{
- max-width:1000px;
- margin:25px auto;
- padding:15px;
-}
-.panel,.login{
- background:white;
- padding:22px;
- border-radius:14px;
- box-shadow:0 5px 20px #0001;
-}
-.login{
- max-width:420px;
- margin:60px auto;
- text-align:center;
-}
-input,select,textarea{
- width:100%;
- padding:13px;
- margin:7px 0 14px;
- border:1px solid #ccd8e0;
- border-radius:8px;
- font-size:16px;
- background:white;
-}
-label{font-weight:bold;font-size:14px}
-button{
- padding:13px;
- border:0;
- border-radius:8px;
- background:#087eaa;
- color:white;
- font-size:15px;
- font-weight:bold;
- cursor:pointer;
-}
-button:disabled{opacity:.6}
-.login button{width:100%}
-.grid{
- display:grid;
- grid-template-columns:repeat(auto-fit,minmax(190px,1fr));
- gap:15px;
- margin-top:22px;
-}
-.card{
- background:#f5f9fc;
- border:1px solid #dce8ef;
- border-radius:12px;
- padding:20px;
- text-align:center;
-}
-.card h3{color:#087eaa}
-.card button{width:100%}
-.top{
- display:flex;
- justify-content:space-between;
- align-items:center;
- flex-wrap:wrap;
- gap:12px;
-}
-.logout{background:#b52b36}
-.section{
- border-bottom:1px solid #dce8ef;
- padding:15px 0;
- margin-bottom:15px;
-}
-.section h3{color:#087eaa}
-.actions{
- display:flex;
- gap:10px;
- flex-wrap:wrap;
-}
-.actions button{flex:1}
-.notice{
- background:#eaf5fa;
- padding:14px;
- border-radius:8px;
- margin-top:15px;
-}
-
-/* FOTOGRAFIAS */
-.upload-box{
- background:#f8fbfd;
- border:2px dashed #1684b5;
- border-radius:12px;
- padding:22px 15px;
- margin:15px 0 25px;
- text-align:center;
-}
-.upload-box h4{
- color:#063653;
- margin:0 0 15px;
- font-size:17px;
-}
-.upload-icon{
- font-size:42px;
- margin:12px;
-}
-.upload-box p{
- color:#526b7b;
- font-size:14px;
-}
-.upload-main-button{
- background:#087eaa;
- padding:12px 24px;
- margin:8px 0;
-}
-.upload-options{
- display:flex;
- justify-content:center;
- gap:10px;
- flex-wrap:wrap;
- margin:12px 0;
-}
-.upload-options button{
- flex:1;
- min-width:130px;
- max-width:220px;
-}
-.camera-button{background:#087eaa}
-.gallery-button{background:#176b48}
-.upload-status{
- color:#087eaa;
- font-weight:bold;
- overflow-wrap:anywhere;
-}
-.upload-preview img,
-.upload-preview video{
- width:100%;
- max-width:350px;
- max-height:280px;
- object-fit:contain;
- margin:12px auto;
- border-radius:10px;
- border:1px solid #ccd8e0;
- background:#f5f9fc;
- display:block;
-}
-.upload-box.dragover{
- background:#e0f4ff;
- border-color:#063653;
-}
-footer{
- text-align:center;
- color:#8193a0;
- font-size:12px;
- padding:25px;
-}
+body{margin:0;font-family:Arial,sans-serif;background:#eef4f8;color:#17334a}
+header{background:#063653;color:white;padding:20px;text-align:center}
+main{max-width:850px;margin:20px auto;padding:14px}
+.card{background:white;padding:18px;border-radius:12px;margin-bottom:16px;box-shadow:0 2px 8px #0001}
+h3{color:#075477}
+label{display:block;font-weight:bold;margin:13px 0 6px}
+input,select,button{width:100%;padding:12px;border:1px solid #cbd5df;border-radius:7px;font-size:16px}
+button{background:#0879a8;color:white;border:0;font-weight:bold;margin-top:12px;cursor:pointer}
+.secondary{background:#526777}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.hidden{display:none!important}
+#status,#loginStatus{margin-top:12px;padding:10px}
+.photoPreview{max-width:100%;max-height:180px;display:block;margin-top:10px}
+@media(max-width:600px){.grid{grid-template-columns:1fr}}
 </style>
 </head>
-
 <body>
-
-<!-- LOGIN -->
-<div id="loginScreen" class="login">
- <div style="font-size:48px">💧</div>
- <h1 style="color:#087eaa">PRO ÁGUA KK5000</h1>
- <p>Gestão e controlo de contadores de água</p>
-
- <form id="loginForm">
-  <input id="email" type="email" placeholder="E-mail" required>
-  <input id="password" type="password" placeholder="Palavra-passe" required>
-  <button id="loginButton">Entrar no sistema</button>
- </form>
-
- <div id="message"></div>
-</div>
-
-<!-- PAINEL PRINCIPAL -->
-<div id="dashboard" hidden>
-
 <header>
- <h1>💧 PRO ÁGUA KK5000</h1>
- <p>Sistema de Gestão de Contadores de Água</p>
+<h2 style="color:white;margin:0">PRO ÁGUA KK5000</h2>
+<p>Gestão e controlo de contadores de água</p>
 </header>
-
 <main>
-<div class="panel">
+<section id="loginCard" class="card">
+<h3>Acesso ao sistema</h3>
+<label>Email</label>
+<input id="email" type="email" required>
+<label>Palavra-passe</label>
+<input id="password" type="password" required>
+<button id="loginButton" onclick="entrar()">Entrar</button>
+<div id="loginStatus"></div>
+</section>
 
-<div class="top">
- <div>
-  <h2>Bem-vindo, <span id="userName"></span></h2>
-  <p id="userRole"></p>
- </div>
- <button class="logout" id="logoutButton">Sair</button>
+<section id="app" class="hidden">
+<div class="card">
+<strong id="userInfo"></strong>
+<button class="secondary" onclick="sair()">Terminar sessão</button>
 </div>
-
-<!-- MENU -->
-<div id="mainMenu">
- <div class="grid">
-
-  <div class="card">
-   <h3>➕ Novo registo</h3>
-   <p>Registar instalação de contador.</p>
-   <button onclick="openInstallationForm()">Abrir</button>
-  </div>
-
-  <div class="card">
-   <h3>🚰 Em funcionamento</h3>
-   <p>Consultar contadores instalados.</p>
-   <button onclick="showMessage('Consulta será ligada à base de dados.')">Consultar</button>
-  </div>
-
-  <div class="card">
-   <h3>🔄 Substituídos</h3>
-   <p>Consultar histórico de contadores.</p>
-   <button onclick="showMessage('Histórico será ligado à base de dados.')">Consultar</button>
-  </div>
-
-  <div class="card">
-   <h3>🔎 Pesquisa</h3>
-   <p>Pesquisar clientes e contadores.</p>
-   <button onclick="showMessage('Pesquisa será construída na próxima etapa.')">Pesquisar</button>
-  </div>
-
-  <div class="card">
-   <h3>📊 Relatórios</h3>
-   <p>Relatórios de instalações e técnicos.</p>
-   <button onclick="showMessage('Relatórios serão construídos na próxima etapa.')">Abrir</button>
-  </div>
-
-  <div class="card" id="technicianCard">
-   <h3>👷 Gestão de técnicos</h3>
-   <p>Consultar e gerir técnicos.</p>
-   <button onclick="showMessage('Gestão de técnicos será construída na próxima etapa.')">Abrir</button>
-  </div>
-
- </div>
-</div>
-
-<!-- FORMULÁRIO -->
-<div id="installationForm" hidden>
-
-<h2>➕ Novo registo de instalação</h2>
-<p>Preencha os dados da instalação do contador.</p>
 
 <form id="meterForm">
-
-<!-- PROPRIETÁRIO -->
-<div class="section">
- <h3>1. Dados do proprietário</h3>
-
- <label>Nome completo</label>
- <input id="ownerName" required>
-
- <label>Telefone</label>
- <input id="ownerPhone" type="tel" required>
-
- <label>Código de cliente EPAL</label>
- <input id="clientNumber">
-
- <label>Número do BI</label>
- <input id="ownerBI">
+<div class="card">
+<h3>1. Dados do proprietário</h3>
+<label>Nome completo *</label>
+<input id="ownerName" required>
+<div class="grid">
+<div>
+<label>Telefone</label>
+<input id="ownerPhone" type="tel">
+</div>
+<div>
+<label>Código de cliente EPAL *</label>
+<input id="clientNumber" required>
+</div>
+</div>
+<label>Número do BI (apenas administrador)</label>
+<input id="ownerBI">
 </div>
 
-<!-- INQUILINO -->
-<div class="section">
- <h3>2. Dados do inquilino (opcional)</h3>
-
- <label>Nome completo</label>
- <input id="tenantName">
-
- <label>Telefone</label>
- <input id="tenantPhone" type="tel">
+<div class="card">
+<h3>2. Dados do inquilino</h3>
+<label>Nome completo</label>
+<input id="tenantName">
+<label>Telefone</label>
+<input id="tenantPhone" type="tel">
 </div>
 
-<!-- APARTAMENTO -->
-<div class="section">
- <h3>3. Identificação do apartamento</h3>
-
- <label>Edifício</label>
- <input id="building" placeholder="Ex.: A24C" required>
-
- <label>Porta / Apartamento</label>
- <input id="door" type="number" min="1" step="1" placeholder="Ex.: 11" required>
-
- <label>Andar</label>
- <select id="floor" required>
-  <option value="">Seleccionar andar</option>
-  <option value="R/C">Rés-do-chão (R/C)</option>
-  <option value="1">1.º andar</option>
-  <option value="2">2.º andar</option>
-  <option value="3">3.º andar</option>
-  <option value="4">4.º andar</option>
- </select>
-
- <label>Bloco</label>
- <select id="block" required>
-  <option value="">Seleccionar bloco</option>
-  <option value="A">A</option><option value="B">B</option>
-  <option value="C">C</option><option value="D">D</option>
-  <option value="E">E</option><option value="F">F</option>
-  <option value="G">G</option><option value="H">H</option>
-  <option value="I">I</option><option value="J">J</option>
-  <option value="K">K</option><option value="L">L</option>
-  <option value="M">M</option><option value="N">N</option>
-  <option value="O">O</option><option value="P">P</option>
-  <option value="Q">Q</option><option value="R">R</option>
-  <option value="S">S</option><option value="T">T</option>
-  <option value="U">U</option><option value="V">V</option>
-  <option value="W">W</option><option value="X">X</option>
-  <option value="Y">Y</option><option value="Z">Z</option>
- </select>
-
- <label>Tipo de conta</label>
- <select id="accountType">
-  <option value="residencial">Residencial</option>
-  <option value="comercial">Comercial</option>
- </select>
+<div class="card">
+<h3>3. Localização do apartamento</h3>
+<div class="grid">
+<div>
+<label>Edifício *</label>
+<input id="building" placeholder="Ex.: A24C" required>
+</div>
+<div>
+<label>Bloco *</label>
+<select id="block" required>
+<option value="">Escolher</option>
+<option>A</option><option>B</option><option>C</option>
+</select>
+</div>
+<div>
+<label>Andar *</label>
+<select id="floor" required>
+<option value="">Escolher</option>
+<option>R/C</option><option>1</option><option>2</option><option>3</option><option>4</option>
+</select>
+</div>
+<div>
+<label>Porta *</label>
+<input id="door" type="number" min="1" required>
+</div>
+</div>
+<label>Tipo de conta</label>
+<select id="accountType">
+<option value="residencial">Residencial</option>
+<option value="comercial">Comercial</option>
+</select>
+<button type="button" class="secondary" onclick="capturarGPS()">Obter localização GPS</button>
+<div id="gpsStatus">Localização ainda não capturada.</div>
 </div>
 
-<!-- CONTADOR -->
-<div class="section">
- <h3>4. Dados do contador</h3>
-
- <label>Número do contador</label>
- <input id="meterNumber" required>
-
- <label>Diâmetro (mm)</label>
- <input id="diameter" type="number">
-
- <label>Leitura inicial (m³)</label>
- <input id="reading" type="number" step="0.01">
-
- <label>Contador parametrizado?</label>
- <select id="parametrized">
-  <option value="true">Sim</option>
-  <option value="false">Não</option>
- </select>
+<div class="card">
+<h3>4. Dados do contador</h3>
+<label>Número do contador *</label>
+<input id="meterNumber" required>
+<div class="grid">
+<div>
+<label>Diâmetro (mm)</label>
+<input id="diameter" type="number" step="any">
+</div>
+<div>
+<label>Leitura inicial (m³)</label>
+<input id="reading" type="number" step="any" value="0">
+</div>
+</div>
+<label>Contador parametrizado?</label>
+<select id="parametrized">
+<option value="false">Não</option>
+<option value="true">Sim</option>
+</select>
 </div>
 
-<!-- FOTOGRAFIAS -->
-<div class="section">
+<div class="card">
 <h3>5. Fotografias</h3>
-
-<!-- MOSTRADOR -->
-<div class="upload-box" id="displayDropZone">
- <h4>Fotografia do mostrador</h4>
- <div class="upload-icon">📷</div>
- <p>Escolha como pretende adicionar a fotografia.</p>
-
- <button type="button" class="upload-main-button"
-  onclick="toggleOptions('displayOptions')">
-  Carregar ficheiro
- </button>
-
- <div id="displayOptions" class="upload-options" hidden>
-  <button type="button" class="camera-button"
-   onclick="document.getElementById('displayCamera').click()">
-   📸 Tirar fotografia
-  </button>
-
-  <button type="button" class="gallery-button"
-   onclick="document.getElementById('displayGallery').click()">
-   🖼️ Escolher da galeria
-  </button>
- </div>
-
- <input type="file" id="displayCamera"
-  accept="image/*" capture="environment" hidden>
-
- <input type="file" id="displayGallery"
-  accept="image/*,video/*" hidden>
-
- <p id="displayStatus" class="upload-status">
-  Nenhum ficheiro seleccionado.
- </p>
-
- <div id="displayPreview" class="upload-preview"></div>
+<label>Fotografia do mostrador</label>
+<input id="displayPhoto" type="file" accept="image/*" capture="environment">
+<img id="displayPreview" class="photoPreview hidden">
+<label>Fotografia do contador instalado</label>
+<input id="counterPhoto" type="file" accept="image/*" capture="environment">
+<img id="counterPreview" class="photoPreview hidden">
+<p>As fotografias são pré-visualizadas, mas ainda não são enviadas para o armazenamento.</p>
 </div>
 
-<!-- CONTADOR INSTALADO -->
-<div class="upload-box" id="counterDropZone">
- <h4>Fotografia do contador instalado</h4>
- <div class="upload-icon">🚰</div>
- <p>Escolha como pretende adicionar a fotografia.</p>
-
- <button type="button" class="upload-main-button"
-  onclick="toggleOptions('counterOptions')">
-  Carregar ficheiro
- </button>
-
- <div id="counterOptions" class="upload-options" hidden>
-  <button type="button" class="camera-button"
-   onclick="document.getElementById('counterCamera').click()">
-   📸 Tirar fotografia
-  </button>
-
-  <button type="button" class="gallery-button"
-   onclick="document.getElementById('counterGallery').click()">
-   🖼️ Escolher da galeria
-  </button>
- </div>
-
- <input type="file" id="counterCamera"
-  accept="image/*" capture="environment" hidden>
-
- <input type="file" id="counterGallery"
-  accept="image/*,video/*" hidden>
-
- <p id="counterStatus" class="upload-status">
-  Nenhum ficheiro seleccionado.
- </p>
-
- <div id="counterPreview" class="upload-preview"></div>
+<div class="card">
+<button id="saveButton" type="submit">Guardar instalação</button>
+<div id="status"></div>
 </div>
-
-</div>
-
-<!-- GPS -->
-<div class="section">
- <h3>6. Localização e instalação</h3>
-
- <label>Latitude do edifício</label>
- <input id="latitude" readonly>
-
- <label>Longitude do edifício</label>
- <input id="longitude" readonly>
-
- <button type="button" onclick="getGPS()">📍 Obter GPS</button>
- <p id="gpsMessage"></p>
-</div>
-
-<div class="notice">
- A data, hora e identificação do técnico serão associadas automaticamente na ligação à base de dados.
-</div>
-
-<div class="actions">
- <button type="submit">Validar formulário</button>
-
- <button type="button" class="logout"
-  onclick="closeInstallationForm()">Voltar</button>
-</div>
-
 </form>
-
-<div id="formMessage"></div>
-</div>
-
-<div id="panelMessage" class="notice" hidden></div>
-
-</div>
+</section>
 </main>
-
-<footer>Centralidade KK5000 · PRO ÁGUA</footer>
-</div>
-
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <script>
 const SUPABASE_URL="https://wmxcarpomajelazcstqo.supabase.co";
 const SUPABASE_KEY="sb_publishable_RU44PF1Edg_ld-pVHfFXBQ_fnvq2tld";
-
-const supabaseClient=window.supabase.createClient(
- SUPABASE_URL,
- SUPABASE_KEY
-);
+const supabaseClient=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 
 let currentUser=null;
-let displayPhotoFile=null;
-let counterPhotoFile=null;
+let currentRole=null;
+let latitude=null;
+let longitude=null;
 
-// MOSTRAR OU ESCONDER AS OPÇÕES
-function toggleOptions(id){
- const options=document.getElementById(id);
- options.hidden=!options.hidden;
-}
+const $=id=>document.getElementById(id);
 
-// CONFIGURAR UPLOAD
-function configurarUpload(cameraId,galleryId,zoneId,statusId,previewId,tipo){
-
- const camera=document.getElementById(cameraId);
- const gallery=document.getElementById(galleryId);
- const zone=document.getElementById(zoneId);
- const status=document.getElementById(statusId);
- const preview=document.getElementById(previewId);
-
- let previewUrl=null;
-
- function selecionar(file){
-  if(!file)return;
-
-  if(!file.type.startsWith("image/") &&
-     !file.type.startsWith("video/")){
-   alert("Seleccione uma fotografia ou um vídeo.");
-   return;
-  }
-
-  if(file.size>50*1024*1024){
-   alert("O ficheiro não pode ultrapassar 50 MB.");
-   return;
-  }
-
-  if(tipo==="mostrador"){
-   displayPhotoFile=file;
-  }else{
-   counterPhotoFile=file;
-  }
-
-  status.textContent="Ficheiro seleccionado: "+file.name;
-
-  if(previewUrl){
-   URL.revokeObjectURL(previewUrl);
-  }
-
-  preview.innerHTML="";
-  previewUrl=URL.createObjectURL(file);
-
-  if(file.type.startsWith("image/")){
-   const img=document.createElement("img");
-   img.src=previewUrl;
-   img.alt="Pré-visualização da fotografia";
-   preview.appendChild(img);
-  }else{
-   const video=document.createElement("video");
-   video.src=previewUrl;
-   video.controls=true;
-   preview.appendChild(video);
-  }
- }
-
- camera.addEventListener("change",function(){
-  selecionar(this.files[0]);
- });
-
- gallery.addEventListener("change",function(){
-  selecionar(this.files[0]);
- });
-
- zone.addEventListener("dragover",function(e){
-  e.preventDefault();
-  zone.classList.add("dragover");
- });
-
- zone.addEventListener("dragleave",function(){
-  zone.classList.remove("dragover");
- });
-
- zone.addEventListener("drop",function(e){
-  e.preventDefault();
-  zone.classList.remove("dragover");
-  selecionar(e.dataTransfer.files[0]);
- });
-}
-
-// ACTIVAR AS DUAS ÁREAS
-configurarUpload(
- "displayCamera",
- "displayGallery",
- "displayDropZone",
- "displayStatus",
- "displayPreview",
- "mostrador"
-);
-
-configurarUpload(
- "counterCamera",
- "counterGallery",
- "counterDropZone",
- "counterStatus",
- "counterPreview",
- "contador"
-);
-
-// MENSAGENS
-function showMessage(message){
- const box=document.getElementById("panelMessage");
- box.textContent=message;
- box.hidden=false;
-}
-
-// ABRIR FORMULÁRIO
-function openInstallationForm(){
- document.getElementById("mainMenu").hidden=true;
- document.getElementById("installationForm").hidden=false;
- document.getElementById("panelMessage").hidden=true;
-}
-
-// FECHAR FORMULÁRIO
-function closeInstallationForm(){
- document.getElementById("installationForm").hidden=true;
- document.getElementById("mainMenu").hidden=false;
-}
-
-// GPS
-function getGPS(){
- if(!navigator.geolocation){
-  document.getElementById("gpsMessage").textContent="GPS não disponível.";
-  return;
- }
-
- document.getElementById("gpsMessage").textContent="A obter localização...";
-
- navigator.geolocation.getCurrentPosition(
-  function(position){
-   document.getElementById("latitude").value=position.coords.latitude;
-   document.getElementById("longitude").value=position.coords.longitude;
-   document.getElementById("gpsMessage").textContent="Localização obtida!";
-  },
-  function(){
-   document.getElementById("gpsMessage").textContent="Não foi possível obter o GPS.";
-  }
- );
-}
-
-// LOGIN
-document.getElementById("loginForm").addEventListener("submit",async function(e){
- e.preventDefault();
-
- const button=document.getElementById("loginButton");
- const message=document.getElementById("message");
-
- button.disabled=true;
- button.textContent="A verificar...";
-
- const {data,error}=await supabaseClient.auth.signInWithPassword({
-  email:document.getElementById("email").value,
-  password:document.getElementById("password").value
- });
-
+async function entrar(){
+ const email=$("email").value.trim();
+ const password=$("password").value;
+ $("loginStatus").textContent="A entrar...";
+ const {data,error}=await supabaseClient.auth.signInWithPassword({email,password});
  if(error){
-  message.textContent="Não foi possível entrar. Verifica os teus dados.";
-  message.style.color="red";
-  button.disabled=false;
-  button.textContent="Entrar no sistema";
+  $("loginStatus").textContent="Erro: "+error.message;
   return;
  }
-
- const {data:profile,error:profileError}=await supabaseClient
-  .from("profiles")
-  .select("full_name,role")
-  .eq("id",data.user.id)
-  .single();
-
- if(profileError||!profile){
-  message.textContent="Perfil não encontrado. Contacta o administrador.";
-  message.style.color="red";
-  await supabaseClient.auth.signOut();
-  button.disabled=false;
-  button.textContent="Entrar no sistema";
-  return;
- }
-
  currentUser=data.user;
+ const {data:profile,error:profileError}=await supabaseClient
+  .from("profiles").select("role,full_name").eq("id",currentUser.id).single();
+ if(profileError || !profile){
+  $("loginStatus").textContent="Não foi possível consultar o perfil.";
+  await supabaseClient.auth.signOut();
+  return;
+ }
+ currentRole=profile.role;
+ if(!["admin","technician"].includes(currentRole)){
+  $("loginStatus").textContent="Utilizador sem autorização.";
+  await supabaseClient.auth.signOut();
+  return;
+ }
+ $("loginCard").classList.add("hidden");
+ $("app").classList.remove("hidden");
+ $("userInfo").textContent="Utilizador: "+(profile.full_name||currentUser.email)+" | Perfil: "+currentRole;
+ $("ownerBI").disabled=currentRole!=="admin";
+}
 
- document.getElementById("userName").textContent=profile.full_name;
-
- document.getElementById("userRole").textContent=
-  profile.role==="admin"?"Administrador do sistema":"Técnico";
-
- document.getElementById("technicianCard").hidden=
-  profile.role!=="admin";
-
- document.getElementById("loginScreen").hidden=true;
- document.getElementById("dashboard").hidden=false;
-});
-
-// SAIR
-document.getElementById("logoutButton").addEventListener("click",async function(){
+async function sair(){
  await supabaseClient.auth.signOut();
  location.reload();
-});
+}
 
-// VALIDAR FORMULÁRIO
-document.getElementById("meterForm").addEventListener("submit",function(e){
- e.preventDefault();
+function capturarGPS(){
+ if(!navigator.geolocation){
+  $("gpsStatus").textContent="GPS não disponível neste dispositivo.";
+  return;
+ }
+ $("gpsStatus").textContent="A obter localização...";
+ navigator.geolocation.getCurrentPosition(pos=>{
+  latitude=pos.coords.latitude;
+  longitude=pos.coords.longitude;
+  $("gpsStatus").textContent="GPS capturado: "+latitude.toFixed(6)+", "+longitude.toFixed(6);
+ },err=>{
+  $("gpsStatus").textContent="Não foi possível obter GPS. Autorize a localização.";
+ },{enableHighAccuracy:true,timeout:15000});
+}
 
- document.getElementById("formMessage").textContent=
-  "Formulário preenchido. A ligação para guardar os dados no Supabase será activada na próxima etapa. Ainda não foi gravado nenhum registo.";
+function mostrarFoto(inputId,previewId){
+ $(inputId).addEventListener("change",()=>{
+  const file=$(inputId).files[0];
+  if(!file)return;
+  const preview=$(previewId);
+  preview.src=URL.createObjectURL(file);
+  preview.classList.remove("hidden");
+ });
+}
+mostrarFoto("displayPhoto","displayPreview");
+mostrarFoto("counterPhoto","counterPreview");
+
+function numero(id){
+ const v=$(id).value.trim();
+ return v===""?null:Number(v);
+}
+
+$("meterForm").addEventListener("submit",async event=>{
+ event.preventDefault();
+ if(!currentUser){
+  $("status").textContent="Faça login novamente.";
+  return;
+ }
+ const parametros={
+  p_owner_name:$("ownerName").value.trim(),
+  p_owner_phone:$("ownerPhone").value.trim()||null,
+  p_client_number:$("clientNumber").value.trim(),
+  p_owner_bi:currentRole==="admin"?($("ownerBI").value.trim()||null):null,
+  p_tenant_name:$("tenantName").value.trim()||null,
+  p_tenant_phone:$("tenantPhone").value.trim()||null,
+  p_building:$("building").value.trim(),
+  p_door:$("door").value.trim(),
+  p_floor:$("floor").value,
+  p_block:$("block").value,
+  p_account_type:$("accountType").value,
+  p_meter_number:$("meterNumber").value.trim(),
+  p_diameter:numero("diameter"),
+  p_reading:numero("reading")??0,
+  p_parametrized:$("parametrized").value==="true",
+  p_latitude:latitude,
+  p_longitude:longitude
+ };
+ $("saveButton").disabled=true;
+ $("saveButton").textContent="A guardar...";
+ $("status").textContent="A enviar os dados para a base de dados...";
+ const {data,error}=await supabaseClient.rpc("registar_instalacao",parametros);
+ $("saveButton").disabled=false;
+ $("saveButton").textContent="Guardar instalação";
+ if(error){
+  $("status").textContent="Erro ao guardar: "+error.message;
+  return;
+ }
+ $("status").textContent="Instalação registada com sucesso!";
+ $("meterForm").reset();
+ latitude=null;
+ longitude=null;
+ $("gpsStatus").textContent="Localização ainda não capturada.";
+ ["displayPreview","counterPreview"].forEach(id=>{
+  $(id).src="";
+  $(id).classList.add("hidden");
+ });
 });
 </script>
-
 </body>
 </html>
