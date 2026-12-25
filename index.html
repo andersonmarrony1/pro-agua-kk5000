@@ -99,21 +99,57 @@ button:disabled{opacity:.6}
  border-radius:8px;
  margin-top:15px;
 }
-.photo-preview{
+
+/* CARREGAMENTO DE FOTOGRAFIAS E VÍDEOS */
+.upload-box{
+ background:#f8fbfd;
+ border:2px dashed #1684b5;
+ border-radius:12px;
+ padding:22px 15px;
+ margin:15px 0 25px;
+ text-align:center;
+ transition:.2s;
+}
+.upload-box h4{
+ color:#063653;
+ margin:0 0 15px;
+ font-size:17px;
+}
+.upload-icon{
+ font-size:42px;
+ margin:12px;
+}
+.upload-box p{
+ color:#526b7b;
+ font-size:14px;
+}
+.upload-box button{
+ background:#087eaa;
+ color:white;
+ padding:12px 24px;
+ border-radius:8px;
+ margin:8px 0;
+}
+.upload-box.dragover{
+ background:#e0f4ff;
+ border-color:#063653;
+}
+.upload-status{
+ color:#087eaa;
+ font-weight:bold;
+ overflow-wrap:anywhere;
+}
+.upload-preview img,
+.upload-preview video{
  width:100%;
  max-width:350px;
- max-height:300px;
+ max-height:280px;
  object-fit:contain;
- display:block;
  margin:12px auto;
  border-radius:10px;
  border:1px solid #ccd8e0;
  background:#f5f9fc;
-}
-.photo-status{
- text-align:center;
- color:#087eaa;
- font-weight:bold;
+ display:block;
 }
 footer{
  text-align:center;
@@ -126,6 +162,7 @@ footer{
 
 <body>
 
+<!-- LOGIN -->
 <div id="loginScreen" class="login">
  <div style="font-size:48px">💧</div>
  <h1 style="color:#087eaa">PRO ÁGUA KK5000</h1>
@@ -144,6 +181,7 @@ footer{
  <div id="message"></div>
 </div>
 
+<!-- PAINEL PRINCIPAL -->
 <div id="dashboard" hidden>
 
  <header>
@@ -163,6 +201,7 @@ footer{
     <button class="logout" id="logoutButton">Sair</button>
    </div>
 
+   <!-- MENU -->
    <div id="mainMenu">
     <div class="grid">
 
@@ -205,6 +244,7 @@ footer{
     </div>
    </div>
 
+   <!-- FORMULÁRIO DE INSTALAÇÃO -->
    <div id="installationForm" hidden>
 
     <h2>➕ Novo registo de instalação</h2>
@@ -212,6 +252,7 @@ footer{
 
     <form id="meterForm">
 
+     <!-- PROPRIETÁRIO -->
      <div class="section">
       <h3>1. Dados do proprietário</h3>
 
@@ -228,6 +269,7 @@ footer{
       <input id="ownerBI">
      </div>
 
+     <!-- INQUILINO -->
      <div class="section">
       <h3>2. Dados do inquilino (opcional)</h3>
 
@@ -238,6 +280,7 @@ footer{
       <input id="tenantPhone" type="tel">
      </div>
 
+     <!-- APARTAMENTO -->
      <div class="section">
       <h3>3. Identificação do apartamento</h3>
 
@@ -295,6 +338,7 @@ footer{
       </select>
      </div>
 
+     <!-- CONTADOR -->
      <div class="section">
       <h3>4. Dados do contador</h3>
 
@@ -315,80 +359,64 @@ footer{
      </div>
 
      <!-- FOTOGRAFIAS -->
-
      <div class="section">
       <h3>5. Fotografias</h3>
 
-      <label>Fotografia do mostrador</label>
+      <!-- MOSTRADOR -->
+      <div class="upload-box" id="displayDropZone">
+       <h4>Fotografia do mostrador</h4>
 
-      <div class="actions">
-       <button type="button" onclick="tirarFotoMostrador()">
-        📷 Tirar fotografia
+       <div class="upload-icon">☁️</div>
+
+       <p><strong>Arrastar e Largar</strong></p>
+       <p>Arraste um ficheiro ou clique abaixo para fazer o upload.</p>
+
+       <button type="button"
+        onclick="document.getElementById('displayUpload').click()">
+        Carregar ficheiro
        </button>
 
-       <button type="button" onclick="galeriaMostrador()">
-        🖼️ Escolher da galeria
-       </button>
+       <input type="file"
+        id="displayUpload"
+        accept="image/*,video/*"
+        hidden>
+
+       <p id="displayStatus" class="upload-status">
+        Nenhum ficheiro seleccionado.
+       </p>
+
+       <div id="displayPreview" class="upload-preview"></div>
       </div>
 
-      <input id="displayCamera"
-       type="file"
-       accept="image/*"
-       capture="environment"
-       hidden>
+      <!-- CONTADOR INSTALADO -->
+      <div class="upload-box" id="counterDropZone">
+       <h4>Fotografia do contador instalado</h4>
 
-      <input id="displayGallery"
-       type="file"
-       accept="image/*"
-       hidden>
+       <div class="upload-icon">☁️</div>
 
-      <p id="displayPhotoStatus" class="photo-status">
-       Nenhuma fotografia seleccionada.
-      </p>
+       <p><strong>Arrastar e Largar</strong></p>
+       <p>Arraste um ficheiro ou clique abaixo para fazer o upload.</p>
 
-      <img id="displayPreview"
-       class="photo-preview"
-       hidden
-       alt="Pré-visualização do mostrador">
-
-      <hr>
-
-      <label>Fotografia do contador instalado</label>
-
-      <div class="actions">
-       <button type="button" onclick="tirarFotoContador()">
-        📷 Tirar fotografia
+       <button type="button"
+        onclick="document.getElementById('counterUpload').click()">
+        Carregar ficheiro
        </button>
 
-       <button type="button" onclick="galeriaContador()">
-        🖼️ Escolher da galeria
-       </button>
+       <input type="file"
+        id="counterUpload"
+        accept="image/*,video/*"
+        hidden>
+
+       <p id="counterStatus" class="upload-status">
+        Nenhum ficheiro seleccionado.
+       </p>
+
+       <div id="counterPreview" class="upload-preview"></div>
       </div>
-
-      <input id="counterCamera"
-       type="file"
-       accept="image/*"
-       capture="environment"
-       hidden>
-
-      <input id="counterGallery"
-       type="file"
-       accept="image/*"
-       hidden>
-
-      <p id="counterPhotoStatus" class="photo-status">
-       Nenhuma fotografia seleccionada.
-      </p>
-
-      <img id="counterPreview"
-       class="photo-preview"
-       hidden
-       alt="Pré-visualização do contador instalado">
 
      </div>
 
      <!-- GPS -->
-
      <div class="section">
       <h3>6. Localização e instalação</h3>
 
@@ -443,97 +471,114 @@ const supabaseClient=window.supabase.createClient(
 
 let currentUser=null;
 
-// Guardar os ficheiros seleccionados
+// Ficheiros seleccionados
 let displayPhotoFile=null;
 let counterPhotoFile=null;
 
-// Abrir câmara do mostrador
-function tirarFotoMostrador(){
- document.getElementById("displayCamera").click();
+// CONFIGURAÇÃO DO CARREGAMENTO
+function configurarUpload(inputId,zoneId,statusId,previewId,tipo){
+
+ const input=document.getElementById(inputId);
+ const zone=document.getElementById(zoneId);
+ const status=document.getElementById(statusId);
+ const preview=document.getElementById(previewId);
+
+ let previewUrl=null;
+
+ function selecionar(file){
+  if(!file)return;
+
+  if(!file.type.startsWith("image/") &&
+     !file.type.startsWith("video/")){
+   alert("Seleccione uma fotografia ou um vídeo.");
+   return;
+  }
+
+  if(file.size>50*1024*1024){
+   alert("O ficheiro não pode ultrapassar 50 MB.");
+   return;
+  }
+
+  if(tipo==="mostrador"){
+   displayPhotoFile=file;
+  }else{
+   counterPhotoFile=file;
+  }
+
+  status.textContent="Ficheiro seleccionado: "+file.name;
+
+  if(previewUrl){
+   URL.revokeObjectURL(previewUrl);
+  }
+
+  preview.innerHTML="";
+  previewUrl=URL.createObjectURL(file);
+
+  if(file.type.startsWith("image/")){
+   const img=document.createElement("img");
+   img.src=previewUrl;
+   img.alt="Pré-visualização da fotografia";
+   preview.appendChild(img);
+  }else{
+   const video=document.createElement("video");
+   video.src=previewUrl;
+   video.controls=true;
+   preview.appendChild(video);
+  }
+ }
+
+ input.addEventListener("change",function(){
+  selecionar(this.files[0]);
+ });
+
+ zone.addEventListener("dragover",function(e){
+  e.preventDefault();
+  zone.classList.add("dragover");
+ });
+
+ zone.addEventListener("dragleave",function(){
+  zone.classList.remove("dragover");
+ });
+
+ zone.addEventListener("drop",function(e){
+  e.preventDefault();
+  zone.classList.remove("dragover");
+  selecionar(e.dataTransfer.files[0]);
+ });
 }
 
-// Abrir galeria do mostrador
-function galeriaMostrador(){
- document.getElementById("displayGallery").click();
-}
+// ACTIVAR AS DUAS CAIXAS
+configurarUpload(
+ "displayUpload",
+ "displayDropZone",
+ "displayStatus",
+ "displayPreview",
+ "mostrador"
+);
 
-// Abrir câmara do contador
-function tirarFotoContador(){
- document.getElementById("counterCamera").click();
-}
+configurarUpload(
+ "counterUpload",
+ "counterDropZone",
+ "counterStatus",
+ "counterPreview",
+ "contador"
+);
 
-// Abrir galeria do contador
-function galeriaContador(){
- document.getElementById("counterGallery").click();
-}
-
-// Receber fotografia do mostrador
-function selecionarFotoMostrador(file){
- if(!file)return;
-
- displayPhotoFile=file;
-
- document.getElementById("displayPhotoStatus").textContent=
-  "Fotografia do mostrador seleccionada: "+file.name;
-
- const preview=document.getElementById("displayPreview");
-
- preview.src=URL.createObjectURL(file);
- preview.hidden=false;
-}
-
-// Receber fotografia do contador
-function selecionarFotoContador(file){
- if(!file)return;
-
- counterPhotoFile=file;
-
- document.getElementById("counterPhotoStatus").textContent=
-  "Fotografia do contador seleccionada: "+file.name;
-
- const preview=document.getElementById("counterPreview");
-
- preview.src=URL.createObjectURL(file);
- preview.hidden=false;
-}
-
-// Eventos da fotografia do mostrador
-document.getElementById("displayCamera").addEventListener("change",function(){
- selecionarFotoMostrador(this.files[0]);
- this.value="";
-});
-
-document.getElementById("displayGallery").addEventListener("change",function(){
- selecionarFotoMostrador(this.files[0]);
- this.value="";
-});
-
-// Eventos da fotografia do contador
-document.getElementById("counterCamera").addEventListener("change",function(){
- selecionarFotoContador(this.files[0]);
- this.value="";
-});
-
-document.getElementById("counterGallery").addEventListener("change",function(){
- selecionarFotoContador(this.files[0]);
- this.value="";
-});
-
-// Mensagens do sistema
+// MENSAGENS DO SISTEMA
 function showMessage(message){
  const box=document.getElementById("panelMessage");
  box.textContent=message;
  box.hidden=false;
 }
 
-// Abrir formulário
+// ABRIR FORMULÁRIO
 function openInstallationForm(){
  document.getElementById("mainMenu").hidden=true;
  document.getElementById("installationForm").hidden=false;
  document.getElementById("panelMessage").hidden=true;
 }
 
-// Fechar formulário
+// FECHAR FORMULÁRIO
 function closeInstallationForm(){
  document.getElementById("installationForm").hidden=true;
  document.getElementById("mainMenu").hidden=false;
@@ -560,7 +605,7 @@ function getGPS(){
  );
 }
 
-// Login
+// LOGIN
 document.getElementById("loginForm").addEventListener("submit",async function(e){
  e.preventDefault();
 
@@ -612,13 +657,13 @@ document.getElementById("loginForm").addEventListener("submit",async function(e)
  document.getElementById("dashboard").hidden=false;
 });
 
-// Sair
+// SAIR
 document.getElementById("logoutButton").addEventListener("click",async function(){
  await supabaseClient.auth.signOut();
  location.reload();
 });
 
-// Validar formulário
+// VALIDAR FORMULÁRIO
 document.getElementById("meterForm").addEventListener("submit",function(e){
  e.preventDefault();
 
