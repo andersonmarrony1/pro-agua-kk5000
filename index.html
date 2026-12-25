@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="pt">
 <head>
@@ -55,6 +56,7 @@ button{
  font-weight:bold;
  cursor:pointer;
 }
+button:disabled{opacity:.6}
 .login button{width:100%}
 .grid{
  display:grid;
@@ -90,11 +92,28 @@ button{
  gap:10px;
  flex-wrap:wrap;
 }
+.actions button{flex:1}
 .notice{
  background:#eaf5fa;
  padding:14px;
  border-radius:8px;
  margin-top:15px;
+}
+.photo-preview{
+ width:100%;
+ max-width:350px;
+ max-height:300px;
+ object-fit:contain;
+ display:block;
+ margin:12px auto;
+ border-radius:10px;
+ border:1px solid #ccd8e0;
+ background:#f5f9fc;
+}
+.photo-status{
+ text-align:center;
+ color:#087eaa;
+ font-weight:bold;
 }
 footer{
  text-align:center;
@@ -115,14 +134,18 @@ footer{
  <form id="loginForm">
   <input id="email" type="email"
    placeholder="E-mail" required>
+
   <input id="password" type="password"
    placeholder="Palavra-passe" required>
+
   <button id="loginButton">Entrar no sistema</button>
  </form>
+
  <div id="message"></div>
 </div>
 
 <div id="dashboard" hidden>
+
  <header>
   <h1>💧 PRO ÁGUA KK5000</h1>
   <p>Sistema de Gestão de Contadores de Água</p>
@@ -130,11 +153,13 @@ footer{
 
  <main>
   <div class="panel">
+
    <div class="top">
     <div>
      <h2>Bem-vindo, <span id="userName"></span></h2>
      <p id="userRole"></p>
     </div>
+
     <button class="logout" id="logoutButton">Sair</button>
    </div>
 
@@ -181,6 +206,7 @@ footer{
    </div>
 
    <div id="installationForm" hidden>
+
     <h2>➕ Novo registo de instalação</h2>
     <p>Preencha os dados da instalação do contador.</p>
 
@@ -222,45 +248,45 @@ footer{
       <input id="door" type="number" min="1" step="1" placeholder="Ex.: 11" required>
 
       <label>Andar</label>
-     <select id="floor" required>
-  <option value="">Seleccionar andar</option>
-  <option value="R/C">Rés-do-chão (R/C)</option>
-  <option value="1">1.º andar</option>
-  <option value="2">2.º andar</option>
-  <option value="3">3.º andar</option>
-  <option value="4">4.º andar</option>
-</select>
+      <select id="floor" required>
+       <option value="">Seleccionar andar</option>
+       <option value="R/C">Rés-do-chão (R/C)</option>
+       <option value="1">1.º andar</option>
+       <option value="2">2.º andar</option>
+       <option value="3">3.º andar</option>
+       <option value="4">4.º andar</option>
+      </select>
 
       <label>Bloco</label>
-<select id="block" required>
-  <option value="">Seleccionar bloco</option>
-  <option value="A">A</option>
-  <option value="B">B</option>
-  <option value="C">C</option>
-  <option value="D">D</option>
-  <option value="E">E</option>
-  <option value="F">F</option>
-  <option value="G">G</option>
-  <option value="H">H</option>
-  <option value="I">I</option>
-  <option value="J">J</option>
-  <option value="K">K</option>
-  <option value="L">L</option>
-  <option value="M">M</option>
-  <option value="N">N</option>
-  <option value="O">O</option>
-  <option value="P">P</option>
-  <option value="Q">Q</option>
-  <option value="R">R</option>
-  <option value="S">S</option>
-  <option value="T">T</option>
-  <option value="U">U</option>
-  <option value="V">V</option>
-  <option value="W">W</option>
-  <option value="X">X</option>
-  <option value="Y">Y</option>
-  <option value="Z">Z</option>
-</select>
+      <select id="block" required>
+       <option value="">Seleccionar bloco</option>
+       <option value="A">A</option>
+       <option value="B">B</option>
+       <option value="C">C</option>
+       <option value="D">D</option>
+       <option value="E">E</option>
+       <option value="F">F</option>
+       <option value="G">G</option>
+       <option value="H">H</option>
+       <option value="I">I</option>
+       <option value="J">J</option>
+       <option value="K">K</option>
+       <option value="L">L</option>
+       <option value="M">M</option>
+       <option value="N">N</option>
+       <option value="O">O</option>
+       <option value="P">P</option>
+       <option value="Q">Q</option>
+       <option value="R">R</option>
+       <option value="S">S</option>
+       <option value="T">T</option>
+       <option value="U">U</option>
+       <option value="V">V</option>
+       <option value="W">W</option>
+       <option value="X">X</option>
+       <option value="Y">Y</option>
+       <option value="Z">Z</option>
+      </select>
 
       <label>Tipo de conta</label>
       <select id="accountType">
@@ -288,9 +314,81 @@ footer{
       </select>
      </div>
 
-   
+     <!-- FOTOGRAFIAS -->
 
-     
+     <div class="section">
+      <h3>5. Fotografias</h3>
+
+      <label>Fotografia do mostrador</label>
+
+      <div class="actions">
+       <button type="button" onclick="tirarFotoMostrador()">
+        📷 Tirar fotografia
+       </button>
+
+       <button type="button" onclick="galeriaMostrador()">
+        🖼️ Escolher da galeria
+       </button>
+      </div>
+
+      <input id="displayCamera"
+       type="file"
+       accept="image/*"
+       capture="environment"
+       hidden>
+
+      <input id="displayGallery"
+       type="file"
+       accept="image/*"
+       hidden>
+
+      <p id="displayPhotoStatus" class="photo-status">
+       Nenhuma fotografia seleccionada.
+      </p>
+
+      <img id="displayPreview"
+       class="photo-preview"
+       hidden
+       alt="Pré-visualização do mostrador">
+
+      <hr>
+
+      <label>Fotografia do contador instalado</label>
+
+      <div class="actions">
+       <button type="button" onclick="tirarFotoContador()">
+        📷 Tirar fotografia
+       </button>
+
+       <button type="button" onclick="galeriaContador()">
+        🖼️ Escolher da galeria
+       </button>
+      </div>
+
+      <input id="counterCamera"
+       type="file"
+       accept="image/*"
+       capture="environment"
+       hidden>
+
+      <input id="counterGallery"
+       type="file"
+       accept="image/*"
+       hidden>
+
+      <p id="counterPhotoStatus" class="photo-status">
+       Nenhuma fotografia seleccionada.
+      </p>
+
+      <img id="counterPreview"
+       class="photo-preview"
+       hidden
+       alt="Pré-visualização do contador instalado">
+
+     </div>
+
+     <!-- GPS -->
+
      <div class="section">
       <h3>6. Localização e instalação</h3>
 
@@ -311,114 +409,25 @@ footer{
 
      <div class="actions">
       <button type="submit">Validar formulário</button>
-      <button type="button" class="logout" onclick="closeInstallationForm()">Voltar</button>
+
+      <button type="button" class="logout" onclick="closeInstallationForm()">
+       Voltar
+      </button>
      </div>
-     
-<div class="section">
-  <h3>5. Fotografias</h3>
 
-  <label>Fotografia do mostrador</label>
-
-  <div class="actions">
-    <button type="button"
-      onclick="document.getElementById('displayCamera').click()">
-      📷 Tirar fotografia
-    </button>
-
-    <button type="button"
-      onclick="document.getElementById('displayGallery').click()">
-      🖼️ Escolher da galeria
-    </button>
-  </div>
-
-  <input
-    id="displayCamera"
-    type="file"
-    accept="image/*"
-    capture="environment"
-    hidden
-    onchange="document.getElementById('displayPhoto').files=this.files">
-
-  <input
-    id="displayGallery"
-    type="file"
-    accept="image/*"
-    hidden
-    onchange="document.getElementById('displayPhoto').files=this.files">
-
-  <input id="displayPhoto" type="file" hidden>
-
-  <p id="displayPhotoStatus">Nenhuma fotografia seleccionada.</p>
-
-  <hr>
-
-  <label>Fotografia do contador instalado</label>
-
-  <div class="actions">
-    <button type="button"
-      onclick="document.getElementById('counterCamera').click()">
-      📷 Tirar fotografia
-    </button>
-
-    <button type="button"
-      onclick="document.getElementById('counterGallery').click()">
-      🖼️ Escolher da galeria
-    </button>
-  </div>
-
-  <input
-    id="counterCamera"
-    type="file"
-    accept="image/*"
-    capture="environment"
-    hidden
-    onchange="document.getElementById('counterPhoto').files=this.files">
-
-  <input
-    id="counterGallery"
-    type="file"
-    accept="image/*"
-    hidden
-    onchange="document.getElementById('counterPhoto').files=this.files">
-
-  <input id="counterPhoto" type="file" hidden>
-
-  <p id="counterPhotoStatus">Nenhuma fotografia seleccionada.</p>
-</div>
-
-<script>
-document.getElementById('displayPhoto').addEventListener('change', function(){
-  document.getElementById('displayPhotoStatus').textContent =
-    this.files.length ? 'Fotografia do mostrador seleccionada.' : 'Nenhuma fotografia seleccionada.';
-});
-
-document.getElementById('counterPhoto').addEventListener('change', function(){
-  document.getElementById('counterPhotoStatus').textContent =
-    this.files.length ? 'Fotografia do contador seleccionada.' : 'Nenhuma fotografia seleccionada.';
-});
-</script>
-
-
-
- 
-  <label>Fotografia do contador instalado</label>
-  <button type="button" onclick="document.getElementById('counterCamera').click()">📷 Tirar fotografia</button>
-  <button type="button" onclick="document.getElementById('counterGallery').click()">🖼️ Escolher da galeria</button>
-
-  <input id="counterCamera" type="file" accept="image/*" capture="environment" hidden>
-  <input id="counterGallery" type="file" accept="image/*" hidden>
-  <input id="counterPhoto" type="file" hidden>
-</div>
-     
     </form>
+
     <div id="formMessage"></div>
+
    </div>
 
    <div id="panelMessage" class="notice" hidden></div>
+
   </div>
  </main>
 
  <footer>Centralidade KK5000 · PRO ÁGUA</footer>
+
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -428,47 +437,109 @@ const SUPABASE_URL="https://wmxcarpomajelazcstqo.supabase.co";
 const SUPABASE_KEY="sb_publishable_RU44PF1Edg_ld-pVHfFXBQ_fnvq2tld";
 
 const supabaseClient=window.supabase.createClient(
- SUPABASE_URL,SUPABASE_KEY
+ SUPABASE_URL,
+ SUPABASE_KEY
 );
 
 let currentUser=null;
- function ligarFotografia(botaoId, fotoId){
- const botao = document.getElementById(botaoId);
- const foto = document.getElementById(fotoId);
 
- botao.addEventListener("change", function(){
-  const ficheiro = this.files[0];
+// Guardar os ficheiros seleccionados
+let displayPhotoFile=null;
+let counterPhotoFile=null;
 
-  if(ficheiro){
-   const transferir = new DataTransfer();
-   transferir.items.add(ficheiro);
-   foto.files = transferir.files;
-  }
- });
+// Abrir câmara do mostrador
+function tirarFotoMostrador(){
+ document.getElementById("displayCamera").click();
 }
 
-ligarFotografia("displayCamera","displayPhoto");
-ligarFotografia("displayGallery","displayPhoto");
-ligarFotografia("counterCamera","counterPhoto");
-ligarFotografia("counterGallery","counterPhoto");
+// Abrir galeria do mostrador
+function galeriaMostrador(){
+ document.getElementById("displayGallery").click();
+}
 
+// Abrir câmara do contador
+function tirarFotoContador(){
+ document.getElementById("counterCamera").click();
+}
+
+// Abrir galeria do contador
+function galeriaContador(){
+ document.getElementById("counterGallery").click();
+}
+
+// Receber fotografia do mostrador
+function selecionarFotoMostrador(file){
+ if(!file)return;
+
+ displayPhotoFile=file;
+
+ document.getElementById("displayPhotoStatus").textContent=
+  "Fotografia do mostrador seleccionada: "+file.name;
+
+ const preview=document.getElementById("displayPreview");
+
+ preview.src=URL.createObjectURL(file);
+ preview.hidden=false;
+}
+
+// Receber fotografia do contador
+function selecionarFotoContador(file){
+ if(!file)return;
+
+ counterPhotoFile=file;
+
+ document.getElementById("counterPhotoStatus").textContent=
+  "Fotografia do contador seleccionada: "+file.name;
+
+ const preview=document.getElementById("counterPreview");
+
+ preview.src=URL.createObjectURL(file);
+ preview.hidden=false;
+}
+
+// Eventos da fotografia do mostrador
+document.getElementById("displayCamera").addEventListener("change",function(){
+ selecionarFotoMostrador(this.files[0]);
+ this.value="";
+});
+
+document.getElementById("displayGallery").addEventListener("change",function(){
+ selecionarFotoMostrador(this.files[0]);
+ this.value="";
+});
+
+// Eventos da fotografia do contador
+document.getElementById("counterCamera").addEventListener("change",function(){
+ selecionarFotoContador(this.files[0]);
+ this.value="";
+});
+
+document.getElementById("counterGallery").addEventListener("change",function(){
+ selecionarFotoContador(this.files[0]);
+ this.value="";
+});
+
+// Mensagens do sistema
 function showMessage(message){
  const box=document.getElementById("panelMessage");
  box.textContent=message;
  box.hidden=false;
 }
 
+// Abrir formulário
 function openInstallationForm(){
  document.getElementById("mainMenu").hidden=true;
  document.getElementById("installationForm").hidden=false;
  document.getElementById("panelMessage").hidden=true;
 }
 
+// Fechar formulário
 function closeInstallationForm(){
  document.getElementById("installationForm").hidden=true;
  document.getElementById("mainMenu").hidden=false;
 }
 
+// GPS
 function getGPS(){
  if(!navigator.geolocation){
   document.getElementById("gpsMessage").textContent="GPS não disponível.";
@@ -489,6 +560,7 @@ function getGPS(){
  );
 }
 
+// Login
 document.getElementById("loginForm").addEventListener("submit",async function(e){
  e.preventDefault();
 
@@ -529,21 +601,27 @@ document.getElementById("loginForm").addEventListener("submit",async function(e)
  currentUser=data.user;
 
  document.getElementById("userName").textContent=profile.full_name;
+
  document.getElementById("userRole").textContent=
   profile.role==="admin"?"Administrador do sistema":"Técnico";
 
- document.getElementById("technicianCard").hidden=profile.role!=="admin";
+ document.getElementById("technicianCard").hidden=
+  profile.role!=="admin";
+
  document.getElementById("loginScreen").hidden=true;
  document.getElementById("dashboard").hidden=false;
 });
 
+// Sair
 document.getElementById("logoutButton").addEventListener("click",async function(){
  await supabaseClient.auth.signOut();
  location.reload();
 });
 
+// Validar formulário
 document.getElementById("meterForm").addEventListener("submit",function(e){
  e.preventDefault();
+
  document.getElementById("formMessage").textContent=
   "Formulário preenchido. A ligação para guardar os dados no Supabase será activada na próxima etapa. Ainda não foi gravado nenhum registo.";
 });
