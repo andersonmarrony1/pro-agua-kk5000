@@ -102,6 +102,9 @@ body:not(.authenticated) #loginCard button{background:linear-gradient(90deg,#087
   <h3 style="margin-top:22px">Instalações por mês</h3>
   <p class="muted">Últimos seis meses, com base na data de instalação.</p>
   <div id="monthlyInstallationsChart" class="monthly-chart" aria-label="Gráfico de instalações por mês">A carregar...</div>
+  <h3 style="margin-top:22px">Produtividade por técnico</h3>
+  <p class="muted">Comparação do número total de instalações registadas por cada técnico.</p>
+  <div id="technicianChart" class="monthly-chart" aria-label="Gráfico de instalações por técnico">A carregar...</div>
   <h3 style="margin-top:22px">Instalações por técnico</h3>
   <div id="dashboardTechnicians">A carregar...</div>
   <button type="button" class="secondary" id="refreshDashboard" onclick="carregarPainel()">Atualizar painel</button>
@@ -278,8 +281,17 @@ async function carregarPainel(){
   }
   const names=Object.fromEntries(profiles.map(p=>[p.id,p.full_name||"Técnico sem nome"]));
   const entries=Object.entries(counts).sort((a,b)=>b[1]-a[1]);
-  if(!entries.length){$("dashboardTechnicians").textContent="Ainda não existem instalações registadas."; }
+  if(!entries.length){
+   $("dashboardTechnicians").textContent="Ainda não existem instalações registadas.";
+   $("technicianChart").textContent="Sem dados para apresentar.";
+  }
   else{
+   const maxTechnician=Math.max(1,...entries.map(entry=>entry[1]));
+   $("technicianChart").innerHTML=entries.map(([id,count])=>{
+    const name=names[id]||(id==="unknown"?"Não identificado":"Técnico");
+    const height=Math.max(3,Math.round((count/maxTechnician)*105));
+    return '<div class="monthly-column"><span class="monthly-value">'+count+'</span><div class="monthly-bar-wrap"><div class="monthly-bar" style="height:'+height+'px" title="'+count+' instalações"></div></div><span class="monthly-label">'+escaparHTML(name)+'</span></div>';
+   }).join("");
    let table='<table class="dashboard-table"><thead><tr><th>Técnico</th><th>Instalações</th></tr></thead><tbody>';
    entries.forEach(([id,count])=>{table+='<tr><td>'+escaparHTML(names[id]||(id==="unknown"?"Não identificado":"Técnico"))+'</td><td>'+count+'</td></tr>';});
    table+='</tbody></table>';
