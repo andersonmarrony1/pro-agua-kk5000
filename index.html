@@ -289,15 +289,7 @@ footer{
      </div>
 
    
-<div class="section">
-  <h3>5. Fotografias</h3>
 
-  <label>Fotografia do mostrador</label>
-  <input id="displayPhoto" type="file" accept="image/*" capture="environment">
-
-  <label>Fotografia do contador instalado</label>
-  <input id="counterPhoto" type="file" accept="image/*" capture="environment">
-</div>
      
      <div class="section">
       <h3>6. Localização e instalação</h3>
@@ -321,7 +313,27 @@ footer{
       <button type="submit">Validar formulário</button>
       <button type="button" class="logout" onclick="closeInstallationForm()">Voltar</button>
      </div>
+<div class="section">
+  <h3>5. Fotografias</h3>
 
+  <label>Fotografia do mostrador</label>
+  <button type="button" onclick="document.getElementById('displayCamera').click()">📷 Tirar fotografia</button>
+  <button type="button" onclick="document.getElementById('displayGallery').click()">🖼️ Escolher da galeria</button>
+
+  <input id="displayCamera" type="file" accept="image/*" capture="environment" hidden>
+  <input id="displayGallery" type="file" accept="image/*" hidden>
+  <input id="displayPhoto" type="file" hidden>
+ <br><br>
+
+  <label>Fotografia do contador instalado</label>
+  <button type="button" onclick="document.getElementById('counterCamera').click()">📷 Tirar fotografia</button>
+  <button type="button" onclick="document.getElementById('counterGallery').click()">🖼️ Escolher da galeria</button>
+
+  <input id="counterCamera" type="file" accept="image/*" capture="environment" hidden>
+  <input id="counterGallery" type="file" accept="image/*" hidden>
+  <input id="counterPhoto" type="file" hidden>
+</div>
+     
     </form>
     <div id="formMessage"></div>
    </div>
@@ -344,6 +356,25 @@ const supabaseClient=window.supabase.createClient(
 );
 
 let currentUser=null;
+ function ligarFotografia(botaoId, fotoId){
+ const botao = document.getElementById(botaoId);
+ const foto = document.getElementById(fotoId);
+
+ botao.addEventListener("change", function(){
+  const ficheiro = this.files[0];
+
+  if(ficheiro){
+   const transferir = new DataTransfer();
+   transferir.items.add(ficheiro);
+   foto.files = transferir.files;
+  }
+ });
+}
+
+ligarFotografia("displayCamera","displayPhoto");
+ligarFotografia("displayGallery","displayPhoto");
+ligarFotografia("counterCamera","counterPhoto");
+ligarFotografia("counterGallery","counterPhoto");
 
 function showMessage(message){
  const box=document.getElementById("panelMessage");
