@@ -57,16 +57,17 @@ body:not(.authenticated) #loginCard button{background:linear-gradient(90deg,#087
 .dashboard-table th{color:#075477}
 .report-chart{display:grid;grid-template-columns:repeat(auto-fit,minmax(85px,1fr));gap:12px;align-items:end;min-height:190px;padding:14px 8px;background:#f5f9fb;border-radius:12px;margin:12px 0}
 .report-summary{background:#edf7fb;border:1px solid #d6e8f0;border-radius:10px;padding:14px;margin-top:12px;font-weight:bold}
-.app-nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:0 0 16px}
-.app-nav button{margin:0;min-height:48px;padding:10px 8px;background:#e5f1f7;color:#075477;border:1px solid #c9e0eb;font-size:14px}
-.app-nav button.active{background:#0879a8;color:#fff;border-color:#0879a8}
-.sector-panel{min-width:0}
-.placeholder-card{border:1px dashed #9bbdce;background:#f8fbfd}
-@media(max-width:600px){.app-nav{grid-template-columns:repeat(2,minmax(0,1fr))}.app-nav button{font-size:13px}}
 @media(max-width:600px){.dashboard-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.dashboard-table{font-size:13px}}
 .info{background:#edf7fb;border-left:4px solid #0879a8;padding:12px;border-radius:8px;margin-top:12px;overflow-wrap:anywhere}
 .warning{background:#fff5e5;border-left:4px solid #d18a16;padding:12px;border-radius:8px;margin-top:12px}
 @media(max-width:600px){.grid{grid-template-columns:1fr}main{padding:10px}.card{padding:16px}body:not(.authenticated) main{margin:12px auto}body:not(.authenticated) #loginCard{padding:23px}}
+
+/* Navegação por setores */
+.sector-nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0 18px}
+.sector-nav button{margin:0;padding:12px 8px;font-size:14px}
+.sector-nav button.active{background:#063653;outline:2px solid #36a9cf}
+.sector-placeholder{border-left:5px solid #0879a8}
+@media(max-width:650px){.sector-nav{grid-template-columns:repeat(2,minmax(0,1fr))}.sector-nav button{font-size:13px;padding:11px 6px}}
 </style>
 </head>
 <body>
@@ -96,17 +97,18 @@ body:not(.authenticated) #loginCard button{background:linear-gradient(90deg,#087
   <strong id="userInfo"></strong>
   <button class="secondary" onclick="sair()">Terminar sessão</button>
  </div>
- <nav class="app-nav" id="appNavigation" aria-label="Setores do sistema">
-  <button type="button" data-sector="dashboardCard" data-admin-only="true" onclick="showSector('dashboardCard')">Painel</button>
-  <button type="button" data-sector="residentsSector" onclick="showSector('residentsSector')">Moradores</button>
-  <button type="button" data-sector="metersSector" onclick="showSector('metersSector')">Contadores</button>
-  <button type="button" data-sector="historySector" onclick="showSector('historySector')">Histórico</button>
-  <button type="button" data-sector="reportCard" data-admin-only="true" onclick="showSector('reportCard')">Relatórios</button>
-  <button type="button" data-sector="techniciansSector" data-admin-only="true" onclick="showSector('techniciansSector')">Técnicos</button>
-  <button type="button" data-sector="administrationSector" data-admin-only="true" onclick="showSector('administrationSector')">Administração</button>
+ <nav class="sector-nav" id="sectorNav" aria-label="Setores do sistema">
+  <button type="button" data-sector="dashboardCard" onclick="showSector('dashboardCard')">Painel</button>
+  <button type="button" data-sector="meterForm" onclick="showSector('meterForm')">Nova instalação</button>
+  <button type="button" data-sector="replacementCard" onclick="showSector('replacementCard')">Substituir contador</button>
+  <button type="button" data-sector="historyCard" onclick="showSector('historyCard')">Histórico</button>
+  <button type="button" data-sector="reports" onclick="showSector('reports')">Relatórios</button>
+  <button type="button" data-sector="residentsCard" onclick="showSector('residentsCard')">Moradores</button>
+  <button type="button" data-sector="techniciansCard" onclick="showSector('techniciansCard')">Técnicos</button>
+  <button type="button" data-sector="adminCard" onclick="showSector('adminCard')">Administração</button>
  </nav>
 
- <section class="card hidden sector-panel" id="dashboardCard">
+ <section class="card hidden" id="dashboardCard">
   <h3>0. Painel de controlo</h3>
   <p>Resumo geral da atividade do PRO ÁGUA KK5000.</p>
   <div class="dashboard-grid">
@@ -124,14 +126,7 @@ body:not(.authenticated) #loginCard button{background:linear-gradient(90deg,#087
   <h3 style="margin-top:22px">Instalações por técnico</h3>
   <div id="dashboardTechnicians">A carregar...</div>
 
-  <button type="button" class="secondary" id="refreshDashboard" onclick="carregarPainel()">Atualizar painel</button>
-  <div id="dashboardStatus"></div>
- </section>
-
- <section class="card hidden sector-panel" id="reportCard">
-  <h3>Relatórios</h3>
-  <p>Consulte a produtividade das instalações por período e por técnico.</p>
-  <h3 style="margin-top:28px">Relatório de instalações</h3>
+  <h3 id="reportHeading" style="margin-top:28px">Relatório de instalações</h3>
   <p class="muted">Escolha um período e, se desejar, um técnico. Os resultados são calculados com base na data de instalação.</p>
   <div class="grid">
    <div><label for="reportStart">Data inicial</label><input id="reportStart" type="date"></div>
@@ -149,15 +144,10 @@ body:not(.authenticated) #loginCard button{background:linear-gradient(90deg,#087
   <div id="reportTable">A carregar...</div>
   <button type="button" class="secondary" onclick="exportarRelatorioCSV()">Exportar relatório CSV</button>
 
+  <button type="button" class="secondary" id="refreshDashboard" onclick="carregarPainel()">Atualizar painel</button>
+  <div id="dashboardStatus"></div>
  </section>
 
- <section id="residentsSector" class="card hidden sector-panel placeholder-card">
-  <h3>Moradores</h3>
-  <p>Área reservada para a gestão de proprietários, inquilinos e respetivos apartamentos.</p>
-  <div class="info">Esta área será ativada numa próxima etapa, depois de confirmarmos as tabelas e relações existentes. Os dados atuais não serão alterados.</div>
- </section>
-
- <section id="metersSector" class="hidden sector-panel">
  <form id="meterForm">
   <div class="card"><h3>1. Dados do proprietário</h3>
    <label>Nome completo *</label><input id="ownerName" required>
@@ -200,6 +190,15 @@ body:not(.authenticated) #loginCard button{background:linear-gradient(90deg,#087
   <div class="card"><button id="saveButton" type="submit">Guardar instalação</button><div id="status"></div></div>
  </form>
 
+ <section class="card hidden" id="meterListCard">
+  <h3>Contadores cadastrados</h3>
+  <p class="muted">Lista geral dos contadores registados, incluindo os ativos e os substituídos.</p>
+  <input id="meterListSearch" type="search" placeholder="Pesquisar número, edifício, bloco ou porta..." oninput="filtrarListaContadores()">
+  <button type="button" class="secondary" id="refreshMeterList" onclick="carregarListaContadores()">Atualizar lista</button>
+  <div id="meterListStatus" class="muted">A carregar contadores...</div>
+  <div id="meterListResults"></div>
+ </section>
+
  <div class="card" id="replacementCard">
   <h3>6. Substituir contador</h3>
   <p>Localize o apartamento e confirme o contador ativo antes de iniciar a substituição.</p>
@@ -233,9 +232,7 @@ body:not(.authenticated) #loginCard button{background:linear-gradient(90deg,#087
    <div id="replaceStatus"></div>
   </div>
  </div>
- </section>
 
- <section id="historySector" class="hidden sector-panel">
  <div class="card" id="historyCard">
   <h3>7. Histórico de contadores</h3>
   <p>Consulte todos os contadores registados num apartamento, incluindo os antigos e o atualmente instalado.</p>
@@ -249,18 +246,21 @@ body:not(.authenticated) #loginCard button{background:linear-gradient(90deg,#087
   <div id="historyStatus"></div>
   <div id="historyResults"></div>
  </div>
- </section>
 
- <section id="techniciansSector" class="card hidden sector-panel placeholder-card">
+ <section class="card hidden sector-placeholder" id="residentsCard">
+  <h3>Moradores</h3>
+  <p>Área preparada para gestão de proprietários, inquilinos e dados dos apartamentos.</p>
+  <p><strong>Em preparação.</strong> Será ligada às tabelas existentes depois de validarmos os dados, sem alterar os registos atuais.</p>
+ </section>
+ <section class="card hidden sector-placeholder" id="techniciansCard">
   <h3>Técnicos</h3>
-  <p>Área reservada para gestão de utilizadores técnicos, permissões e produtividade.</p>
-  <div class="info">A gestão de contas e permissões será adicionada apenas depois de validarmos as regras de segurança do Supabase.</div>
+  <p>Área preparada para gestão de utilizadores técnicos e respetivas permissões.</p>
+  <p><strong>Em preparação.</strong> A gestão de contas e permissões ainda não foi ativada nesta página.</p>
  </section>
-
- <section id="administrationSector" class="card hidden sector-panel placeholder-card">
+ <section class="card hidden sector-placeholder" id="adminCard">
   <h3>Administração</h3>
-  <p>Área reservada para configurações gerais e controlo administrativo do PRO ÁGUA KK5000.</p>
-  <div class="info">As configurações ainda não estão ativas. O acesso e as regras atuais do sistema permanecem inalterados.</div>
+  <p>Área reservada às configurações e à gestão geral do PRO ÁGUA KK5000.</p>
+  <p><strong>Em preparação.</strong> Nenhuma configuração da base de dados será alterada por esta secção.</p>
  </section>
 </section>
 </main>
@@ -274,15 +274,19 @@ let selectedApartmentId=null,selectedOldInstallationId=null;
 const $=id=>document.getElementById(id);
 const BUCKET="pro-agua-fotos";
 
-function showSector(sectorId){
- const panels=document.querySelectorAll('#app .sector-panel');
- panels.forEach(panel=>panel.classList.add('hidden'));
- const target=$(sectorId);
- if(target)target.classList.remove('hidden');
- document.querySelectorAll('#appNavigation button[data-sector]').forEach(button=>{
-  button.classList.toggle('active',button.dataset.sector===sectorId);
- });
- window.scrollTo({top:0,behavior:'smooth'});
+function showSector(sector){
+ const openReports=sector==="reports";
+ const ids=["dashboardCard","meterForm","meterListCard","replacementCard","historyCard","residentsCard","techniciansCard","adminCard"];
+ if(openReports)sector="dashboardCard";
+ if(sector==="dashboardCard"&&currentRole!=="admin"){
+  alert("O Painel e os Relatórios estão disponíveis apenas para o administrador.");return;
+ }
+ ids.forEach(id=>{const el=$(id);if(el)el.classList.toggle("hidden",!(id===sector||(sector==="meterForm"&&id==="meterListCard")));});
+ document.querySelectorAll(".sector-nav button").forEach(btn=>btn.classList.toggle("active",btn.dataset.sector===sector||(sector==="dashboardCard"&&btn.dataset.sector==="reports")));
+ if(sector==="dashboardCard"&&currentRole==="admin")carregarPainel();
+ if(sector==="meterForm")carregarListaContadores();
+ if(openReports){const heading=$("reportHeading");if(heading)heading.scrollIntoView({behavior:"smooth",block:"start"});}
+ else window.scrollTo({top:0,behavior:"smooth"});
 }
 
 async function entrar(){
@@ -299,15 +303,8 @@ async function entrar(){
  document.body.classList.add("authenticated");$("loginCard").classList.add("hidden");$("app").classList.remove("hidden");
  $("userInfo").textContent="Utilizador: "+(profile.full_name||currentUser.email)+" | Perfil: "+currentRole;
  $("ownerBI").disabled=currentRole!=="admin";
- document.querySelectorAll('#appNavigation [data-admin-only="true"]').forEach(button=>{
-  if(currentRole!=="admin")button.classList.add("hidden");
- });
- if(currentRole==="admin"){
-  showSector("dashboardCard");
-  carregarPainel();
- }else{
-  showSector("metersSector");
- }
+ if(currentRole==="admin"){showSector("dashboardCard");}
+ else {showSector("meterForm");}
 }
 
 async function carregarPainel(){
@@ -529,10 +526,50 @@ $("meterForm").addEventListener("submit",async event=>{
   }
   $("status").textContent="Sucesso! Instalação e fotografias guardadas no Supabase.";
   $("meterForm").reset();latitude=null;longitude=null;$("gpsStatus").textContent="Localização ainda não capturada.";
+  await carregarListaContadores();
   ["displayPreview","counterPreview"].forEach(id=>{const p=$(id);if(p.src.startsWith("blob:"))URL.revokeObjectURL(p.src);p.src="";p.classList.add("hidden");});
  }catch(error){$("status").textContent="Atenção: "+error.message+" Verifique o registo e as fotografias antes de tentar novamente.";}
  finally{$("saveButton").disabled=false;$("saveButton").textContent="Guardar instalação";}
 });
+
+let listaContadoresCache=[];
+async function carregarListaContadores(){
+ const status=$("meterListStatus"),results=$("meterListResults");
+ if(!status||!results)return;
+ status.textContent="A carregar contadores registados...";results.innerHTML="";
+ try{
+  const {data:instalacoes,error}=await supabaseClient.from("installations")
+   .select("id,apartment_id,counter_id,installed_at,removed_at,initial_reading,final_reading")
+   .order("installed_at",{ascending:false}).limit(500);
+  if(error)throw error;
+  if(!instalacoes||instalacoes.length===0){listaContadoresCache=[];status.textContent="Ainda não existem contadores cadastrados.";return;}
+  const apartmentIds=[...new Set(instalacoes.map(x=>x.apartment_id).filter(Boolean))];
+  const counterIds=[...new Set(instalacoes.map(x=>x.counter_id).filter(Boolean))];
+  let apartamentos=[],contadores=[];
+  if(apartmentIds.length){const r=await supabaseClient.from("apartments").select("id,building_id,block,floor,door").in("id",apartmentIds);if(r.error)throw r.error;apartamentos=r.data||[];}
+  if(counterIds.length){const r=await supabaseClient.from("water_counters").select("id,meter_number").in("id",counterIds);if(r.error)throw r.error;contadores=r.data||[];}
+  const buildingIds=[...new Set(apartamentos.map(x=>x.building_id).filter(Boolean))];
+  let edificios=[];
+  if(buildingIds.length){const r=await supabaseClient.from("buildings").select("id,name").in("id",buildingIds);if(r.error)throw r.error;edificios=r.data||[];}
+  const aptMap=Object.fromEntries(apartamentos.map(x=>[x.id,x]));
+  const counterMap=Object.fromEntries(contadores.map(x=>[x.id,x.meter_number]));
+  const buildingMap=Object.fromEntries(edificios.map(x=>[x.id,x.name]));
+  listaContadoresCache=instalacoes.map(x=>{const a=aptMap[x.apartment_id]||{};return {
+   number:counterMap[x.counter_id]||"Número indisponível",building:buildingMap[a.building_id]||"—",
+   block:a.block||"—",floor:a.floor||"—",door:a.door||"—",installed:x.installed_at,
+   removed:x.removed_at,initial:x.initial_reading,final:x.final_reading
+  };});
+  filtrarListaContadores();
+  status.textContent="Total encontrado: "+listaContadoresCache.length+" contador(es).";
+ }catch(error){status.textContent="Não foi possível carregar os contadores: "+error.message;}
+}
+function filtrarListaContadores(){
+ const target=$("meterListResults");if(!target)return;
+ const termo=($("meterListSearch")?.value||"").trim().toLowerCase();
+ const linhas=listaContadoresCache.filter(x=>[x.number,x.building,x.block,x.floor,x.door].join(" ").toLowerCase().includes(termo));
+ if(!linhas.length){target.innerHTML='<p class="muted">Nenhum contador corresponde à pesquisa.</p>';return;}
+ target.innerHTML=linhas.map(x=>'<div class="card" style="margin-top:12px;border-left:5px solid '+(x.removed?'#8a9aa5':'#15945b')+'"><strong>'+escaparHTML(x.number)+'</strong> — '+(x.removed?'<span style="color:#647785;font-weight:bold">SUBSTITUÍDO</span>':'<span style="color:#13834f;font-weight:bold">ATIVO</span>')+'<p><b>Apartamento:</b> Edifício '+escaparHTML(x.building)+', Bloco '+escaparHTML(x.block)+', Andar '+escaparHTML(x.floor)+', Porta '+escaparHTML(x.door)+'<br><b>Instalado:</b> '+escaparHTML(dataHora(x.installed))+'<br><b>Retirado:</b> '+escaparHTML(dataHora(x.removed))+'<br><b>Leitura inicial:</b> '+escaparHTML(String(x.initial??"—"))+ ' m³<br><b>Leitura final:</b> '+escaparHTML(String(x.final??"—"))+ ' m³</p></div>').join("");
+}
 
 async function procurarContadorAtivo(){
  $("subStatus").textContent="A procurar apartamento...";
