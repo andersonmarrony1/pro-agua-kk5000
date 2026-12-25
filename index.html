@@ -57,6 +57,12 @@ body:not(.authenticated) #loginCard button{background:linear-gradient(90deg,#087
 .dashboard-table th{color:#075477}
 .report-chart{display:grid;grid-template-columns:repeat(auto-fit,minmax(85px,1fr));gap:12px;align-items:end;min-height:190px;padding:14px 8px;background:#f5f9fb;border-radius:12px;margin:12px 0}
 .report-summary{background:#edf7fb;border:1px solid #d6e8f0;border-radius:10px;padding:14px;margin-top:12px;font-weight:bold}
+.app-nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:0 0 16px}
+.app-nav button{margin:0;min-height:48px;padding:10px 8px;background:#e5f1f7;color:#075477;border:1px solid #c9e0eb;font-size:14px}
+.app-nav button.active{background:#0879a8;color:#fff;border-color:#0879a8}
+.sector-panel{min-width:0}
+.placeholder-card{border:1px dashed #9bbdce;background:#f8fbfd}
+@media(max-width:600px){.app-nav{grid-template-columns:repeat(2,minmax(0,1fr))}.app-nav button{font-size:13px}}
 @media(max-width:600px){.dashboard-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.dashboard-table{font-size:13px}}
 .info{background:#edf7fb;border-left:4px solid #0879a8;padding:12px;border-radius:8px;margin-top:12px;overflow-wrap:anywhere}
 .warning{background:#fff5e5;border-left:4px solid #d18a16;padding:12px;border-radius:8px;margin-top:12px}
@@ -90,9 +96,17 @@ body:not(.authenticated) #loginCard button{background:linear-gradient(90deg,#087
   <strong id="userInfo"></strong>
   <button class="secondary" onclick="sair()">Terminar sessão</button>
  </div>
+ <nav class="app-nav" id="appNavigation" aria-label="Setores do sistema">
+  <button type="button" data-sector="dashboardCard" data-admin-only="true" onclick="showSector('dashboardCard')">Painel</button>
+  <button type="button" data-sector="residentsSector" onclick="showSector('residentsSector')">Moradores</button>
+  <button type="button" data-sector="metersSector" onclick="showSector('metersSector')">Contadores</button>
+  <button type="button" data-sector="historySector" onclick="showSector('historySector')">Histórico</button>
+  <button type="button" data-sector="reportCard" data-admin-only="true" onclick="showSector('reportCard')">Relatórios</button>
+  <button type="button" data-sector="techniciansSector" data-admin-only="true" onclick="showSector('techniciansSector')">Técnicos</button>
+  <button type="button" data-sector="administrationSector" data-admin-only="true" onclick="showSector('administrationSector')">Administração</button>
+ </nav>
 
-
- <section class="card hidden" id="dashboardCard">
+ <section class="card hidden sector-panel" id="dashboardCard">
   <h3>0. Painel de controlo</h3>
   <p>Resumo geral da atividade do PRO ÁGUA KK5000.</p>
   <div class="dashboard-grid">
@@ -110,6 +124,13 @@ body:not(.authenticated) #loginCard button{background:linear-gradient(90deg,#087
   <h3 style="margin-top:22px">Instalações por técnico</h3>
   <div id="dashboardTechnicians">A carregar...</div>
 
+  <button type="button" class="secondary" id="refreshDashboard" onclick="carregarPainel()">Atualizar painel</button>
+  <div id="dashboardStatus"></div>
+ </section>
+
+ <section class="card hidden sector-panel" id="reportCard">
+  <h3>Relatórios</h3>
+  <p>Consulte a produtividade das instalações por período e por técnico.</p>
   <h3 style="margin-top:28px">Relatório de instalações</h3>
   <p class="muted">Escolha um período e, se desejar, um técnico. Os resultados são calculados com base na data de instalação.</p>
   <div class="grid">
@@ -128,10 +149,15 @@ body:not(.authenticated) #loginCard button{background:linear-gradient(90deg,#087
   <div id="reportTable">A carregar...</div>
   <button type="button" class="secondary" onclick="exportarRelatorioCSV()">Exportar relatório CSV</button>
 
-  <button type="button" class="secondary" id="refreshDashboard" onclick="carregarPainel()">Atualizar painel</button>
-  <div id="dashboardStatus"></div>
  </section>
 
+ <section id="residentsSector" class="card hidden sector-panel placeholder-card">
+  <h3>Moradores</h3>
+  <p>Área reservada para a gestão de proprietários, inquilinos e respetivos apartamentos.</p>
+  <div class="info">Esta área será ativada numa próxima etapa, depois de confirmarmos as tabelas e relações existentes. Os dados atuais não serão alterados.</div>
+ </section>
+
+ <section id="metersSector" class="hidden sector-panel">
  <form id="meterForm">
   <div class="card"><h3>1. Dados do proprietário</h3>
    <label>Nome completo *</label><input id="ownerName" required>
@@ -207,7 +233,9 @@ body:not(.authenticated) #loginCard button{background:linear-gradient(90deg,#087
    <div id="replaceStatus"></div>
   </div>
  </div>
+ </section>
 
+ <section id="historySector" class="hidden sector-panel">
  <div class="card" id="historyCard">
   <h3>7. Histórico de contadores</h3>
   <p>Consulte todos os contadores registados num apartamento, incluindo os antigos e o atualmente instalado.</p>
@@ -221,6 +249,19 @@ body:not(.authenticated) #loginCard button{background:linear-gradient(90deg,#087
   <div id="historyStatus"></div>
   <div id="historyResults"></div>
  </div>
+ </section>
+
+ <section id="techniciansSector" class="card hidden sector-panel placeholder-card">
+  <h3>Técnicos</h3>
+  <p>Área reservada para gestão de utilizadores técnicos, permissões e produtividade.</p>
+  <div class="info">A gestão de contas e permissões será adicionada apenas depois de validarmos as regras de segurança do Supabase.</div>
+ </section>
+
+ <section id="administrationSector" class="card hidden sector-panel placeholder-card">
+  <h3>Administração</h3>
+  <p>Área reservada para configurações gerais e controlo administrativo do PRO ÁGUA KK5000.</p>
+  <div class="info">As configurações ainda não estão ativas. O acesso e as regras atuais do sistema permanecem inalterados.</div>
+ </section>
 </section>
 </main>
 <script>
@@ -232,6 +273,17 @@ let dadosRelatorio=[],nomesRelatorio={};
 let selectedApartmentId=null,selectedOldInstallationId=null;
 const $=id=>document.getElementById(id);
 const BUCKET="pro-agua-fotos";
+
+function showSector(sectorId){
+ const panels=document.querySelectorAll('#app .sector-panel');
+ panels.forEach(panel=>panel.classList.add('hidden'));
+ const target=$(sectorId);
+ if(target)target.classList.remove('hidden');
+ document.querySelectorAll('#appNavigation button[data-sector]').forEach(button=>{
+  button.classList.toggle('active',button.dataset.sector===sectorId);
+ });
+ window.scrollTo({top:0,behavior:'smooth'});
+}
 
 async function entrar(){
  const email=$("email").value.trim(),password=$("password").value;
@@ -247,7 +299,15 @@ async function entrar(){
  document.body.classList.add("authenticated");$("loginCard").classList.add("hidden");$("app").classList.remove("hidden");
  $("userInfo").textContent="Utilizador: "+(profile.full_name||currentUser.email)+" | Perfil: "+currentRole;
  $("ownerBI").disabled=currentRole!=="admin";
- if(currentRole==="admin"){$("dashboardCard").classList.remove("hidden");carregarPainel();}
+ document.querySelectorAll('#appNavigation [data-admin-only="true"]').forEach(button=>{
+  if(currentRole!=="admin")button.classList.add("hidden");
+ });
+ if(currentRole==="admin"){
+  showSector("dashboardCard");
+  carregarPainel();
+ }else{
+  showSector("metersSector");
+ }
 }
 
 async function carregarPainel(){
