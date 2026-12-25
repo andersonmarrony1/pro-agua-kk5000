@@ -313,18 +313,94 @@ footer{
       <button type="submit">Validar formulário</button>
       <button type="button" class="logout" onclick="closeInstallationForm()">Voltar</button>
      </div>
+     
 <div class="section">
   <h3>5. Fotografias</h3>
 
   <label>Fotografia do mostrador</label>
-  <button type="button" onclick="document.getElementById('displayCamera').click()">📷 Tirar fotografia</button>
-  <button type="button" onclick="document.getElementById('displayGallery').click()">🖼️ Escolher da galeria</button>
 
-  <input id="displayCamera" type="file" accept="image/*" capture="environment" hidden>
-  <input id="displayGallery" type="file" accept="image/*" hidden>
+  <div class="actions">
+    <button type="button"
+      onclick="document.getElementById('displayCamera').click()">
+      📷 Tirar fotografia
+    </button>
+
+    <button type="button"
+      onclick="document.getElementById('displayGallery').click()">
+      🖼️ Escolher da galeria
+    </button>
+  </div>
+
+  <input
+    id="displayCamera"
+    type="file"
+    accept="image/*"
+    capture="environment"
+    hidden
+    onchange="document.getElementById('displayPhoto').files=this.files">
+
+  <input
+    id="displayGallery"
+    type="file"
+    accept="image/*"
+    hidden
+    onchange="document.getElementById('displayPhoto').files=this.files">
+
   <input id="displayPhoto" type="file" hidden>
- <br><br>
 
+  <p id="displayPhotoStatus">Nenhuma fotografia seleccionada.</p>
+
+  <hr>
+
+  <label>Fotografia do contador instalado</label>
+
+  <div class="actions">
+    <button type="button"
+      onclick="document.getElementById('counterCamera').click()">
+      📷 Tirar fotografia
+    </button>
+
+    <button type="button"
+      onclick="document.getElementById('counterGallery').click()">
+      🖼️ Escolher da galeria
+    </button>
+  </div>
+
+  <input
+    id="counterCamera"
+    type="file"
+    accept="image/*"
+    capture="environment"
+    hidden
+    onchange="document.getElementById('counterPhoto').files=this.files">
+
+  <input
+    id="counterGallery"
+    type="file"
+    accept="image/*"
+    hidden
+    onchange="document.getElementById('counterPhoto').files=this.files">
+
+  <input id="counterPhoto" type="file" hidden>
+
+  <p id="counterPhotoStatus">Nenhuma fotografia seleccionada.</p>
+</div>
+
+<script>
+document.getElementById('displayPhoto').addEventListener('change', function(){
+  document.getElementById('displayPhotoStatus').textContent =
+    this.files.length ? 'Fotografia do mostrador seleccionada.' : 'Nenhuma fotografia seleccionada.';
+});
+
+document.getElementById('counterPhoto').addEventListener('change', function(){
+  document.getElementById('counterPhotoStatus').textContent =
+    this.files.length ? 'Fotografia do contador seleccionada.' : 'Nenhuma fotografia seleccionada.';
+});
+</script>
+
+
+
+ 
   <label>Fotografia do contador instalado</label>
   <button type="button" onclick="document.getElementById('counterCamera').click()">📷 Tirar fotografia</button>
   <button type="button" onclick="document.getElementById('counterGallery').click()">🖼️ Escolher da galeria</button>
