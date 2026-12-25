@@ -148,6 +148,20 @@ body:not(.authenticated) #loginCard button{background:linear-gradient(90deg,#087
    <div id="replaceStatus"></div>
   </div>
  </div>
+
+ <div class="card" id="historyCard">
+  <h3>7. Histórico de contadores</h3>
+  <p>Consulte todos os contadores registados num apartamento, incluindo os antigos e o atualmente instalado.</p>
+  <div class="grid">
+   <div><label>Edifício *</label><input id="historyBuilding" placeholder="Ex.: A21c"></div>
+   <div><label>Bloco *</label><select id="historyBlock"><option value="">Selecionar</option><option>A</option><option>B</option><option>C</option><option>D</option><option>E</option><option>F</option><option>G</option><option>H</option><option>I</option><option>J</option><option>K</option><option>L</option><option>M</option><option>N</option><option>O</option><option>P</option><option>Q</option><option>R</option><option>S</option><option>T</option><option>U</option><option>V</option><option>W</option><option>X</option><option>Y</option><option>Z</option></select></div>
+   <div><label>Andar *</label><select id="historyFloor"><option value="">Selecionar</option><option>R/C</option><option>1</option><option>2</option><option>3</option><option>4</option></select></div>
+   <div><label>Porta *</label><input id="historyDoor" type="number" min="1"></div>
+  </div>
+  <button type="button" id="historyButton" onclick="consultarHistorico()">Consultar histórico</button>
+  <div id="historyStatus"></div>
+  <div id="historyResults"></div>
+ </div>
 </section>
 </main>
 <script>
@@ -289,6 +303,70 @@ async function executarSubstituicao(){
  }catch(error){$("replaceStatus").textContent="Erro: "+error.message+" Se a substituição já tiver sido executada, não repita antes de verificar o contador ativo.";}
  finally{$("replaceButton").disabled=false;$("replaceButton").textContent="Confirmar substituição do contador";}
 }
+
+
+function dataHora(value){
+ if(!value)return "—";
+ const d=new Date(value);
+ if(Number.isNaN(d.getTime()))return String(value);
+ return d.toLocaleString("pt-PT",{dateStyle:"short",timeStyle:"short"});
+}
+
+async function urlFoto(caminho){
+ if(!caminho)return null;
+ try{
+  const {data,error}=await supabaseClient.storage.from(BUCKET).createSignedUrl(caminho,3600);
+  if(error||!data?.signedUrl)return null;
+  return data.signedUrl;
+ }catch(_){return null;}
+}
+
+async function consultarHistorico(){
+ const buildingName=$("historyBuilding").value.trim();
+ const block=$("historyBlock").value;
+ const floor=$("historyFloor").value;
+ const door=$("historyDoor").value.trim();
+ $("historyResults").innerHTML="";
+ if(!buildingName||!block||!floor||!door){$("historyStatus").textContent="Preencha edifício, bloco, andar e porta.";return;}
+ $("historyButton").disabled=true;
+ $("historyStatus").textContent="A consultar o histórico...";
+ try{
+  const {data:building,error:buildingError}=await supabaseClient.from("buildings").select("id").eq("name",buildingName).maybeSingle();
+  if(buildingError)throw buildingError;
+  if(!building){$("historyStatus").textContent="Edifício não encontrado.";return;}
+  const {data:apartment,error:apartmentError}=await supabaseClient.from("apartments").select("id").eq("building_id",building.id).eq("block",block).eq("floor",floor).eq("door",door).maybeSingle();
+  if(apartmentError)throw apartmentError;
+  if(!apartment){$("historyStatus").textContent="Apartamento não encontrado.";return;}
+  const {data:installations,error:installationsError}=await supabaseClient.from("installations").select("id,counter_id,technician_id,initial_reading,final_reading,diameter_mm,parametrized,installed_at,removed_at,display_photo_path,installed_counter_photo_path").eq("apartment_id",apartment.id).order("installed_at",{ascending:false});
+  if(installationsError)throw installationsError;
+  if(!installations||installations.length===0){$("historyStatus").textContent="Ainda não existem contadores registados neste apartamento.";return;}
+  const counterIds=[...new Set(installations.map(x=>x.counter_id).filter(Boolean))];
+  const technicianIds=[...new Set(installations.map(x=>x.technician_id).filter(Boolean))];
+  let counters=[],technicians=[];
+  if(counterIds.length){const r=await supabaseClient.from("water_counters").select("id,meter_number").in("id",counterIds);if(r.error)throw r.error;counters=r.data||[];}
+  if(technicianIds.length){const r=await supabaseClient.from("profiles").select("id,full_name").in("id",technicianIds);if(r.error)throw r.error;technicians=r.data||[];}
+  const counterMap=Object.fromEntries(counters.map(x=>[x.id,x.meter_number]));
+  const techMap=Object.fromEntries(technicians.map(x=>[x.id,x.full_name]));
+  let html="";
+  for(let index=0;index<installations.length;index++){
+   const item=installations[index];
+   const active=!item.removed_at;
+   const meter=counterMap[item.counter_id]||"Número não disponível";
+   const tech=techMap[item.technician_id]||"Não identificado";
+   const [displayUrl,counterUrl]=await Promise.all([urlFoto(item.display_photo_path),urlFoto(item.installed_counter_photo_path)]);
+   html+='<div class="card" style="border-left:5px solid '+(active?'#15945b':'#8a9aa5')+';margin-top:14px">';
+   html+='<strong>'+escaparHTML(meter)+'</strong> — '+(active?'<span style="color:#13834f;font-weight:bold">ATIVO</span>':'<span style="color:#647785;font-weight:bold">SUBSTITUÍDO</span>');
+   html+='<p><b>Instalado:</b> '+escaparHTML(dataHora(item.installed_at))+'<br><b>Retirado:</b> '+escaparHTML(dataHora(item.removed_at))+'<br><b>Leitura inicial:</b> '+escaparHTML(String(item.initial_reading??"—"))+' m³<br><b>Leitura final:</b> '+escaparHTML(String(item.final_reading??"—"))+' m³<br><b>Diâmetro:</b> '+escaparHTML(String(item.diameter_mm??"—"))+' mm<br><b>Parametrizado:</b> '+(item.parametrized?"Sim":"Não")+'<br><b>Técnico:</b> '+escaparHTML(tech)+'</p>';
+   if(displayUrl)html+='<p><b>Fotografia do mostrador</b><br><a href="'+escaparHTML(displayUrl)+'" target="_blank" rel="noopener"><img class="photoPreview" src="'+escaparHTML(displayUrl)+'" alt="Fotografia do mostrador"></a></p>';
+   if(counterUrl)html+='<p><b>Fotografia do contador instalado</b><br><a href="'+escaparHTML(counterUrl)+'" target="_blank" rel="noopener"><img class="photoPreview" src="'+escaparHTML(counterUrl)+'" alt="Fotografia do contador instalado"></a></p>';
+   html+='</div>';
+  }
+  $("historyResults").innerHTML=html;
+  $("historyStatus").textContent="Foram encontrados "+installations.length+" registo(s) de contador neste apartamento.";
+ }catch(error){$("historyStatus").textContent="Erro ao consultar histórico: "+error.message;}
+ finally{$("historyButton").disabled=false;}
+}
+
 </script>
 </body>
 </html>
