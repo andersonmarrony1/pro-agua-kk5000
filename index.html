@@ -55,6 +55,8 @@ body:not(.authenticated) #loginCard button{background:linear-gradient(90deg,#087
 .dashboard-table{width:100%;border-collapse:collapse;margin-top:12px}
 .dashboard-table th,.dashboard-table td{padding:10px;text-align:left;border-bottom:1px solid #e2eaf0}
 .dashboard-table th{color:#075477}
+.report-chart{display:grid;grid-template-columns:repeat(auto-fit,minmax(85px,1fr));gap:12px;align-items:end;min-height:190px;padding:14px 8px;background:#f5f9fb;border-radius:12px;margin:12px 0}
+.report-summary{background:#edf7fb;border:1px solid #d6e8f0;border-radius:10px;padding:14px;margin-top:12px;font-weight:bold}
 @media(max-width:600px){.dashboard-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.dashboard-table{font-size:13px}}
 .info{background:#edf7fb;border-left:4px solid #0879a8;padding:12px;border-radius:8px;margin-top:12px;overflow-wrap:anywhere}
 .warning{background:#fff5e5;border-left:4px solid #d18a16;padding:12px;border-radius:8px;margin-top:12px}
@@ -107,6 +109,25 @@ body:not(.authenticated) #loginCard button{background:linear-gradient(90deg,#087
   <div id="technicianChart" class="monthly-chart" aria-label="Gráfico de instalações por técnico">A carregar...</div>
   <h3 style="margin-top:22px">Instalações por técnico</h3>
   <div id="dashboardTechnicians">A carregar...</div>
+
+  <h3 style="margin-top:28px">Relatório de instalações</h3>
+  <p class="muted">Escolha um período e, se desejar, um técnico. Os resultados são calculados com base na data de instalação.</p>
+  <div class="grid">
+   <div><label for="reportStart">Data inicial</label><input id="reportStart" type="date"></div>
+   <div><label for="reportEnd">Data final</label><input id="reportEnd" type="date"></div>
+  </div>
+  <label for="reportTechnician">Técnico</label>
+  <select id="reportTechnician"><option value="">Todos os técnicos</option></select>
+  <div class="grid">
+   <div><button type="button" onclick="filtrarRelatorio()">Aplicar filtros</button></div>
+   <div><button type="button" class="secondary" onclick="limparRelatorio()">Limpar filtros</button></div>
+  </div>
+  <div id="reportSummary" class="report-summary">A preparar relatório...</div>
+  <h3 style="margin-top:20px">Produtividade no período</h3>
+  <div id="reportChart" class="report-chart">A carregar...</div>
+  <div id="reportTable">A carregar...</div>
+  <button type="button" class="secondary" onclick="exportarRelatorioCSV()">Exportar relatório CSV</button>
+
   <button type="button" class="secondary" id="refreshDashboard" onclick="carregarPainel()">Atualizar painel</button>
   <div id="dashboardStatus"></div>
  </section>
@@ -207,6 +228,7 @@ const SUPABASE_URL="https://wmxcarpomajelazcstqo.supabase.co";
 const SUPABASE_KEY="sb_publishable_RU44PF1Edg_ld-pVHfFXBQ_fnvq2tld";
 const supabaseClient=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 let currentUser=null,currentRole=null,latitude=null,longitude=null;
+let dadosRelatorio=[],nomesRelatorio={};
 let selectedApartmentId=null,selectedOldInstallationId=null;
 const $=id=>document.getElementById(id);
 const BUCKET="pro-agua-fotos";
@@ -280,6 +302,17 @@ async function carregarPainel(){
    profiles=result.data||[];
   }
   const names=Object.fromEntries(profiles.map(p=>[p.id,p.full_name||"Técnico sem nome"]));
+  dadosRelatorio=rows.data||[];
+  nomesRelatorio={...names};
+  const technicianSelect=$("reportTechnician");
+  if(technicianSelect){
+   const selected=technicianSelect.value;
+   technicianSelect.innerHTML='<option value="">Todos os técnicos</option>'+profiles
+    .sort((a,b)=>(a.full_name||"").localeCompare(b.full_name||""))
+    .map(p=>'<option value="'+escaparHTML(p.id)+'">'+escaparHTML(p.full_name||"Técnico sem nome")+'</option>').join("");
+   technicianSelect.value=selected;
+   filtrarRelatorio();
+  }
   const entries=Object.entries(counts).sort((a,b)=>b[1]-a[1]);
   if(!entries.length){
    $("dashboardTechnicians").textContent="Ainda não existem instalações registadas.";
@@ -302,6 +335,86 @@ async function carregarPainel(){
   $("dashboardStatus").textContent="Não foi possível carregar o painel: "+error.message;
   $("dashboardTechnicians").textContent="Verifique as permissões de leitura das tabelas.";
  }finally{if(button)button.disabled=false;}
+}
+
+
+function filtrarRelatorio(){
+ const inicio=$("reportStart").value;
+ const fim=$("reportEnd").value;
+ const tecnico=$("reportTechnician").value;
+ if(inicio&&fim&&inicio>fim){
+  $("reportSummary").textContent="A data inicial não pode ser posterior à data final.";
+  $("reportChart").textContent="";
+  $("reportTable").textContent="";
+  return;
+ }
+ const filtrados=dadosRelatorio.filter(row=>{
+  if(!row.installed_at)return false;
+  const dia=String(row.installed_at).slice(0,10);
+  if(inicio&&dia<inicio)return false;
+  if(fim&&dia>fim)return false;
+  if(tecnico&&(row.technician_id||"")!==tecnico)return false;
+  return true;
+ });
+ const total=filtrados.length;
+ $("reportSummary").textContent="Total de instalações no período: "+total;
+ const contagem={};
+ filtrados.forEach(row=>{
+  const id=row.technician_id||"unknown";
+  contagem[id]=(contagem[id]||0)+1;
+ });
+ const entradas=Object.entries(contagem).sort((a,b)=>b[1]-a[1]);
+ if(!entradas.length){
+  $("reportChart").textContent="Sem instalações para os filtros escolhidos.";
+  $("reportTable").textContent="Nenhum resultado encontrado.";
+  return;
+ }
+ const max=Math.max(1,...entradas.map(x=>x[1]));
+ $("reportChart").innerHTML=entradas.map(([id,n])=>{
+  const nome=nomesRelatorio[id]||(id==="unknown"?"Não identificado":"Técnico");
+  const altura=Math.max(3,Math.round(n/max*110));
+  return '<div class="monthly-column"><span class="monthly-value">'+n+'</span><div class="monthly-bar-wrap"><div class="monthly-bar" style="height:'+altura+'px" title="'+n+' instalações"></div></div><span class="monthly-label">'+escaparHTML(nome)+'</span></div>';
+ }).join("");
+ let tabela='<table class="dashboard-table"><thead><tr><th>Técnico</th><th>Instalações</th></tr></thead><tbody>';
+ entradas.forEach(([id,n])=>{
+  tabela+='<tr><td>'+escaparHTML(nomesRelatorio[id]||(id==="unknown"?"Não identificado":"Técnico"))+'</td><td>'+n+'</td></tr>';
+ });
+ tabela+='</tbody></table>';
+ $("reportTable").innerHTML=tabela;
+}
+function limparRelatorio(){
+ $("reportStart").value="";
+ $("reportEnd").value="";
+ $("reportTechnician").value="";
+ filtrarRelatorio();
+}
+function exportarRelatorioCSV(){
+ const inicio=$("reportStart").value;
+ const fim=$("reportEnd").value;
+ const tecnico=$("reportTechnician").value;
+ const filtrados=dadosRelatorio.filter(row=>{
+  if(!row.installed_at)return false;
+  const dia=String(row.installed_at).slice(0,10);
+  return (!inicio||dia>=inicio)&&(!fim||dia<=fim)&&(!tecnico||(row.technician_id||"")===tecnico);
+ });
+ const linhas=[["Técnico","Data de instalação","ID da instalação"]];
+ filtrados.forEach(row=>{
+  linhas.push([
+   nomesRelatorio[row.technician_id]||(row.technician_id?"Técnico":"Não identificado"),
+   row.installed_at||"",
+   row.id||""
+  ]);
+ });
+ const csv="\uFEFF"+linhas.map(l=>l.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(";")).join("\r\n");
+ const blob=new Blob([csv],{type:"text/csv;charset=utf-8;"});
+ const url=URL.createObjectURL(blob);
+ const a=document.createElement("a");
+ a.href=url;
+ a.download="relatorio-pro-agua-kk5000.csv";
+ document.body.appendChild(a);
+ a.click();
+ a.remove();
+ URL.revokeObjectURL(url);
 }
 
 async function sair(){await supabaseClient.auth.signOut();location.reload();}
