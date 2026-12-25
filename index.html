@@ -1,152 +1,415 @@
-
 <!DOCTYPE html>
 <html lang="pt">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PRO ÁGUA KK5000</title>
+
 <style>
 *{box-sizing:border-box}
-body{margin:0;font-family:Arial;background:#eef4f8;color:#17334a}
-header{background:#063653;color:white;padding:22px;text-align:center}
-main{max-width:950px;margin:25px auto;padding:15px}
-.login,.panel{background:white;padding:25px;border-radius:15px;box-shadow:0 5px 20px #0001}
-.login{max-width:420px;margin:65px auto;text-align:center}
-input{width:100%;padding:14px;margin:9px 0;border:1px solid #ccd8e0;border-radius:8px;font-size:16px}
-button{padding:13px;border:0;border-radius:8px;background:#087eaa;color:white;font-size:15px;font-weight:bold;cursor:pointer}
-.login button{width:100%;margin-top:12px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:15px;margin-top:22px}
-.card{background:#f5f9fc;border:1px solid #dce8ef;border-radius:12px;padding:22px;text-align:center}
+body{
+ margin:0;
+ font-family:Arial,sans-serif;
+ background:#eef4f8;
+ color:#17334a;
+}
+header{
+ background:#063653;
+ color:white;
+ padding:20px;
+ text-align:center;
+}
+main{
+ max-width:1000px;
+ margin:25px auto;
+ padding:15px;
+}
+.panel,.login{
+ background:white;
+ padding:22px;
+ border-radius:14px;
+ box-shadow:0 5px 20px #0001;
+}
+.login{
+ max-width:420px;
+ margin:60px auto;
+ text-align:center;
+}
+input,select,textarea{
+ width:100%;
+ padding:13px;
+ margin:7px 0 14px;
+ border:1px solid #ccd8e0;
+ border-radius:8px;
+ font-size:16px;
+ background:white;
+}
+label{font-weight:bold;font-size:14px}
+button{
+ padding:13px;
+ border:0;
+ border-radius:8px;
+ background:#087eaa;
+ color:white;
+ font-size:15px;
+ font-weight:bold;
+ cursor:pointer;
+}
+.login button{width:100%}
+.grid{
+ display:grid;
+ grid-template-columns:repeat(auto-fit,minmax(190px,1fr));
+ gap:15px;
+ margin-top:22px;
+}
+.card{
+ background:#f5f9fc;
+ border:1px solid #dce8ef;
+ border-radius:12px;
+ padding:20px;
+ text-align:center;
+}
 .card h3{color:#087eaa}
 .card button{width:100%}
-.top{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px}
+.top{
+ display:flex;
+ justify-content:space-between;
+ align-items:center;
+ flex-wrap:wrap;
+ gap:12px;
+}
 .logout{background:#b52b36}
-.notice{margin-top:20px;padding:15px;background:#eaf5fa;border-radius:10px}
-footer{text-align:center;color:#8193a0;font-size:12px;padding:25px}
+.section{
+ border-bottom:1px solid #dce8ef;
+ padding:15px 0;
+ margin-bottom:15px;
+}
+.section h3{color:#087eaa}
+.actions{
+ display:flex;
+ gap:10px;
+ flex-wrap:wrap;
+}
+.notice{
+ background:#eaf5fa;
+ padding:14px;
+ border-radius:8px;
+ margin-top:15px;
+}
+footer{
+ text-align:center;
+ color:#8193a0;
+ font-size:12px;
+ padding:25px;
+}
 </style>
 </head>
+
 <body>
 
 <div id="loginScreen" class="login">
-<div style="font-size:45px">💧</div>
-<h1 style="color:#087eaa">PRO ÁGUA KK5000</h1>
-<p>Gestão e controlo de contadores de água</p>
-<form id="loginForm">
-<input id="email" type="email" placeholder="E-mail" required>
-<input id="password" type="password" placeholder="Palavra-passe" required>
-<button id="loginButton" type="submit">Entrar no sistema</button>
-</form>
-<div id="message"></div>
+ <div style="font-size:48px">💧</div>
+ <h1 style="color:#087eaa">PRO ÁGUA KK5000</h1>
+ <p>Gestão e controlo de contadores de água</p>
+
+ <form id="loginForm">
+  <input id="email" type="email"
+   placeholder="E-mail" required>
+  <input id="password" type="password"
+   placeholder="Palavra-passe" required>
+  <button id="loginButton">Entrar no sistema</button>
+ </form>
+ <div id="message"></div>
 </div>
 
 <div id="dashboard" hidden>
-<header>
-<h1>💧 PRO ÁGUA KK5000</h1>
-<p>Sistema de Gestão de Contadores de Água</p>
-</header>
-<main>
-<div class="panel">
-<div class="top">
-<div>
-<h2>Bem-vindo, <span id="userName"></span></h2>
-<p id="userRole"></p>
-</div>
-<button class="logout" id="logoutButton">Sair</button>
-</div>
+ <header>
+  <h1>💧 PRO ÁGUA KK5000</h1>
+  <p>Sistema de Gestão de Contadores de Água</p>
+ </header>
 
-<div class="grid">
-<div class="card">
-<h3>➕ Novo registo</h3>
-<p>Registar instalação de contador pré-pago.</p>
-<button onclick="showMessage('O formulário de instalação será o próximo passo.')">Abrir</button>
-</div>
-<div class="card">
-<h3>🚰 Em funcionamento</h3>
-<p>Consultar contadores instalados.</p>
-<button onclick="showMessage('A consulta será ligada à base de dados.')">Consultar</button>
-</div>
-<div class="card">
-<h3>🔄 Substituídos</h3>
-<p>Consultar histórico de contadores.</p>
-<button onclick="showMessage('O histórico será ligado à base de dados.')">Consultar</button>
-</div>
-<div class="card">
-<h3>🔎 Pesquisa</h3>
-<p>Pesquisar clientes e contadores.</p>
-<button onclick="showMessage('A pesquisa será construída no próximo passo.')">Pesquisar</button>
-</div>
-<div class="card">
-<h3>📊 Relatórios</h3>
-<p>Relatórios de instalações e técnicos.</p>
-<button onclick="showMessage('Os relatórios serão construídos numa etapa seguinte.')">Abrir</button>
-</div>
-<div class="card" id="technicianCard">
-<h3>👷 Gestão de técnicos</h3>
-<p>Consultar e gerir técnicos.</p>
-<button onclick="showMessage('A gestão de técnicos será construída numa etapa seguinte.')">Abrir</button>
-</div>
-</div>
-<div id="panelMessage" class="notice" hidden></div>
-</div>
-</main>
-<footer>Centralidade KK5000 · PRO ÁGUA</footer>
+ <main>
+  <div class="panel">
+   <div class="top">
+    <div>
+     <h2>Bem-vindo, <span id="userName"></span></h2>
+     <p id="userRole"></p>
+    </div>
+    <button class="logout" id="logoutButton">Sair</button>
+   </div>
+
+   <div id="mainMenu">
+    <div class="grid">
+
+     <div class="card">
+      <h3>➕ Novo registo</h3>
+      <p>Registar instalação de contador.</p>
+      <button onclick="openInstallationForm()">Abrir</button>
+     </div>
+
+     <div class="card">
+      <h3>🚰 Em funcionamento</h3>
+      <p>Consultar contadores instalados.</p>
+      <button onclick="showMessage('Consulta será ligada à base de dados.')">Consultar</button>
+     </div>
+
+     <div class="card">
+      <h3>🔄 Substituídos</h3>
+      <p>Consultar histórico de contadores.</p>
+      <button onclick="showMessage('Histórico será ligado à base de dados.')">Consultar</button>
+     </div>
+
+     <div class="card">
+      <h3>🔎 Pesquisa</h3>
+      <p>Pesquisar clientes e contadores.</p>
+      <button onclick="showMessage('Pesquisa será construída na próxima etapa.')">Pesquisar</button>
+     </div>
+
+     <div class="card">
+      <h3>📊 Relatórios</h3>
+      <p>Relatórios de instalações e técnicos.</p>
+      <button onclick="showMessage('Relatórios serão construídos na próxima etapa.')">Abrir</button>
+     </div>
+
+     <div class="card" id="technicianCard">
+      <h3>👷 Gestão de técnicos</h3>
+      <p>Consultar e gerir técnicos.</p>
+      <button onclick="showMessage('Gestão de técnicos será construída na próxima etapa.')">Abrir</button>
+     </div>
+
+    </div>
+   </div>
+
+   <div id="installationForm" hidden>
+    <h2>➕ Novo registo de instalação</h2>
+    <p>Preencha os dados da instalação do contador.</p>
+
+    <form id="meterForm">
+
+     <div class="section">
+      <h3>1. Dados do proprietário</h3>
+
+      <label>Nome completo</label>
+      <input id="ownerName" required>
+
+      <label>Telefone</label>
+      <input id="ownerPhone" type="tel" required>
+
+      <label>Código de cliente EPAL</label>
+      <input id="clientNumber">
+
+      <label>Número do BI</label>
+      <input id="ownerBI">
+     </div>
+
+     <div class="section">
+      <h3>2. Dados do inquilino (opcional)</h3>
+
+      <label>Nome completo</label>
+      <input id="tenantName">
+
+      <label>Telefone</label>
+      <input id="tenantPhone" type="tel">
+     </div>
+
+     <div class="section">
+      <h3>3. Identificação do apartamento</h3>
+
+      <label>Edifício</label>
+      <input id="building" placeholder="Ex.: A24C" required>
+
+      <label>Porta / Apartamento</label>
+      <input id="door" required>
+
+      <label>Andar</label>
+      <input id="floor">
+
+      <label>Secção</label>
+      <select id="section">
+       <option value="">Seleccionar</option>
+       <option>A</option>
+       <option>B</option>
+       <option>C</option>
+      </select>
+
+      <label>Tipo de conta</label>
+      <select id="accountType">
+       <option value="residencial">Residencial</option>
+       <option value="comercial">Comercial</option>
+      </select>
+     </div>
+
+     <div class="section">
+      <h3>4. Dados do contador</h3>
+
+      <label>Número do contador</label>
+      <input id="meterNumber" required>
+
+      <label>Diâmetro (mm)</label>
+      <input id="diameter" type="number">
+
+      <label>Leitura inicial (m³)</label>
+      <input id="reading" type="number" step="0.01">
+
+      <label>Contador parametrizado?</label>
+      <select id="parametrized">
+       <option value="true">Sim</option>
+       <option value="false">Não</option>
+      </select>
+     </div>
+
+     <div class="section">
+      <h3>5. Fotografias</h3>
+
+      <label>Fotografia do mostrador</label>
+      <input id="displayPhoto" type="file" accept="image/*" capture="environment">
+
+      <label>Fotografia do contador instalado</label>
+      <input id="counterPhoto" type="file" accept="image/*" capture="environment">
+     </div>
+
+     <div class="section">
+      <h3>6. Localização e instalação</h3>
+
+      <label>Latitude do edifício</label>
+      <input id="latitude" readonly>
+
+      <label>Longitude do edifício</label>
+      <input id="longitude" readonly>
+
+      <button type="button" onclick="getGPS()">📍 Obter GPS</button>
+
+      <p id="gpsMessage"></p>
+     </div>
+
+     <div class="notice">
+      A data, hora e identificação do técnico serão associadas automaticamente na ligação à base de dados.
+     </div>
+
+     <div class="actions">
+      <button type="submit">Validar formulário</button>
+      <button type="button" class="logout" onclick="closeInstallationForm()">Voltar</button>
+     </div>
+
+    </form>
+    <div id="formMessage"></div>
+   </div>
+
+   <div id="panelMessage" class="notice" hidden></div>
+  </div>
+ </main>
+
+ <footer>Centralidade KK5000 · PRO ÁGUA</footer>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
 <script>
 const SUPABASE_URL="https://wmxcarpomajelazcstqo.supabase.co";
 const SUPABASE_KEY="sb_publishable_RU44PF1Edg_ld-pVHfFXBQ_fnvq2tld";
-const supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+
+const supabaseClient=window.supabase.createClient(
+ SUPABASE_URL,SUPABASE_KEY
+);
+
+let currentUser=null;
 
 function showMessage(message){
-const box=document.getElementById("panelMessage");
-box.textContent=message;
-box.hidden=false;
+ const box=document.getElementById("panelMessage");
+ box.textContent=message;
+ box.hidden=false;
+}
+
+function openInstallationForm(){
+ document.getElementById("mainMenu").hidden=true;
+ document.getElementById("installationForm").hidden=false;
+ document.getElementById("panelMessage").hidden=true;
+}
+
+function closeInstallationForm(){
+ document.getElementById("installationForm").hidden=true;
+ document.getElementById("mainMenu").hidden=false;
+}
+
+function getGPS(){
+ if(!navigator.geolocation){
+  document.getElementById("gpsMessage").textContent="GPS não disponível.";
+  return;
+ }
+
+ document.getElementById("gpsMessage").textContent="A obter localização...";
+
+ navigator.geolocation.getCurrentPosition(
+  function(position){
+   document.getElementById("latitude").value=position.coords.latitude;
+   document.getElementById("longitude").value=position.coords.longitude;
+   document.getElementById("gpsMessage").textContent="Localização obtida!";
+  },
+  function(){
+   document.getElementById("gpsMessage").textContent="Não foi possível obter o GPS.";
+  }
+ );
 }
 
 document.getElementById("loginForm").addEventListener("submit",async function(e){
-e.preventDefault();
-const button=document.getElementById("loginButton");
-const message=document.getElementById("message");
-button.disabled=true;
-button.textContent="A verificar...";
-message.textContent="";
+ e.preventDefault();
 
-const email=document.getElementById("email").value;
-const password=document.getElementById("password").value;
+ const button=document.getElementById("loginButton");
+ const message=document.getElementById("message");
 
-const {data,error}=await supabaseClient.auth.signInWithPassword({email,password});
-if(error){
-message.textContent="Não foi possível entrar. Verifica os teus dados.";
-message.style.color="red";
-button.disabled=false;
-button.textContent="Entrar no sistema";
-return;
-}
+ button.disabled=true;
+ button.textContent="A verificar...";
 
-const {data:profile,error:profileError}=await supabaseClient
-.from("profiles").select("full_name,role").eq("id",data.user.id).single();
+ const {data,error}=await supabaseClient.auth.signInWithPassword({
+  email:document.getElementById("email").value,
+  password:document.getElementById("password").value
+ });
 
-if(profileError||!profile){
-message.textContent="Perfil não encontrado. Contacta o administrador.";
-message.style.color="red";
-await supabaseClient.auth.signOut();
-button.disabled=false;
-button.textContent="Entrar no sistema";
-return;
-}
+ if(error){
+  message.textContent="Não foi possível entrar. Verifica os teus dados.";
+  message.style.color="red";
+  button.disabled=false;
+  button.textContent="Entrar no sistema";
+  return;
+ }
 
-document.getElementById("userName").textContent=profile.full_name;
-document.getElementById("userRole").textContent=profile.role==="admin"?"Administrador do sistema":"Técnico";
-document.getElementById("technicianCard").hidden=profile.role!=="admin";
-document.getElementById("loginScreen").hidden=true;
-document.getElementById("dashboard").hidden=false;
+ const {data:profile,error:profileError}=await supabaseClient
+  .from("profiles")
+  .select("full_name,role")
+  .eq("id",data.user.id)
+  .single();
+
+ if(profileError||!profile){
+  message.textContent="Perfil não encontrado. Contacta o administrador.";
+  message.style.color="red";
+  await supabaseClient.auth.signOut();
+  button.disabled=false;
+  button.textContent="Entrar no sistema";
+  return;
+ }
+
+ currentUser=data.user;
+
+ document.getElementById("userName").textContent=profile.full_name;
+ document.getElementById("userRole").textContent=
+  profile.role==="admin"?"Administrador do sistema":"Técnico";
+
+ document.getElementById("technicianCard").hidden=profile.role!=="admin";
+ document.getElementById("loginScreen").hidden=true;
+ document.getElementById("dashboard").hidden=false;
 });
 
 document.getElementById("logoutButton").addEventListener("click",async function(){
-await supabaseClient.auth.signOut();
-location.reload();
+ await supabaseClient.auth.signOut();
+ location.reload();
+});
+
+document.getElementById("meterForm").addEventListener("submit",function(e){
+ e.preventDefault();
+ document.getElementById("formMessage").textContent=
+  "Formulário preenchido. A ligação para guardar os dados no Supabase será activada na próxima etapa. Ainda não foi gravado nenhum registo.";
 });
 </script>
+
 </body>
 </html>
