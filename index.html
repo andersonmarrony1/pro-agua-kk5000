@@ -5,711 +5,290 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PRO ÁGUA KK5000</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
 <style>
 *{box-sizing:border-box}
-
-body{
- margin:0;
- font-family:Arial,sans-serif;
- background:#eef4f8;
- color:#17334a;
-}
-
-header{
- background:#063653;
- color:white;
- padding:20px;
- text-align:center;
-}
-
-header h2{margin:0;color:white}
-header p{margin:7px 0 0}
-
-main{
- max-width:900px;
- margin:20px auto;
- padding:14px;
-}
-
-.card{
- background:white;
- padding:20px;
- border-radius:14px;
- margin-bottom:16px;
- box-shadow:0 3px 12px #00000012;
-}
-
+body{margin:0;font-family:Arial,sans-serif;background:#eef4f8;color:#17334a}
+header{background:#063653;color:white;padding:20px;text-align:center}
+header h2{margin:0;color:white} header p{margin:7px 0 0}
+main{max-width:900px;margin:20px auto;padding:14px}
+.card{background:white;padding:20px;border-radius:14px;margin-bottom:16px;box-shadow:0 3px 12px #00000012}
 h3{color:#075477;margin-top:0}
-
-label{
- display:block;
- font-weight:bold;
- margin:13px 0 6px;
-}
-
-input,select,button{
- width:100%;
- padding:13px;
- border:1px solid #cbd5df;
- border-radius:8px;
- font-size:16px;
-}
-
+label{display:block;font-weight:bold;margin:13px 0 6px}
+input,select,button{width:100%;padding:13px;border:1px solid #cbd5df;border-radius:8px;font-size:16px}
 input,select{background:white;color:#17334a}
-
-button{
- background:#0879a8;
- color:white;
- border:0;
- font-weight:bold;
- margin-top:12px;
- cursor:pointer;
-}
-
+button{background:#0879a8;color:white;border:0;font-weight:bold;margin-top:12px;cursor:pointer}
 button:disabled{opacity:.6}
 .secondary{background:#526777}
-
-.grid{
- display:grid;
- grid-template-columns:repeat(2,minmax(0,1fr));
- gap:14px;
-}
-
+.danger{background:#a83232}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 .grid>div{min-width:0}
-
 .hidden{display:none!important}
-
-#status,#loginStatus{
- margin-top:12px;
- padding:10px;
- overflow-wrap:anywhere;
-}
-
-.photoPreview{
- max-width:100%;
- max-height:220px;
- display:block;
- margin-top:10px;
- border-radius:10px;
-}
-
+#status,#loginStatus,#subStatus{margin-top:12px;padding:10px;overflow-wrap:anywhere}
+.photoPreview{max-width:100%;max-height:220px;display:block;margin-top:10px;border-radius:10px}
 .photoOption{margin-top:8px}
-
-.brand{
- display:flex;
- justify-content:center;
- align-items:center;
- gap:12px;
- margin-bottom:18px;
-}
-
-.brand-mark{
- width:55px;
- height:55px;
- border-radius:50%;
- background:#ffffff;
- color:#0879a8;
- display:flex;
- align-items:center;
- justify-content:center;
- font-size:28px;
- font-weight:bold;
-}
-
+.brand{display:flex;justify-content:center;align-items:center;gap:12px;margin-bottom:18px}
+.brand-mark{width:55px;height:55px;border-radius:50%;background:#fff;color:#0879a8;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:bold}
 .brand-text{text-align:left}
 .brand-text strong{display:block;font-size:21px}
 .brand-text span{font-size:13px;letter-spacing:2px}
-
-.login-title{
- text-align:center;
- color:#075477;
- margin-bottom:8px;
-}
-
-.login-subtitle{
- text-align:center;
- color:#607b8d;
- margin-bottom:20px;
-}
-
-
-body:not(.authenticated){
- min-height:100vh;
- background:
- linear-gradient(135deg,rgba(0,35,60,.55),rgba(0,105,150,.35)),
- url("./file_00000000fca891f48e77b37c24952895.png") center center/cover fixed;
-}
-
-body:not(.authenticated) header{
- background:transparent;
- padding:35px 15px 10px;
-}
-
-body:not(.authenticated) main{
- max-width:460px;
- margin:20px auto;
-}
-
-body:not(.authenticated) #loginCard{
- background:rgba(255,255,255,.94);
- backdrop-filter:blur(10px);
- border:1px solid rgba(255,255,255,.6);
- padding:28px;
- border-radius:20px;
- box-shadow:0 15px 45px #001b2d55;
-}
-
-body:not(.authenticated) #loginCard button{
- background:linear-gradient(90deg,#0879a8,#05a5bd);
- padding:15px;
-}
-
-
-.login-footer{
- text-align:center;
- font-size:12px;
- color:#607b8d;
- margin-top:18px;
-}
-
-.epal{
- text-align:center;
- font-weight:bold;
- color:#0879a8;
- font-size:19px;
- letter-spacing:3px;
- margin-top:15px;
-}
-
-@media(max-width:600px){
- .grid{grid-template-columns:1fr}
- main{padding:10px}
- .card{padding:16px}
- body:not(.authenticated) main{margin:12px auto}
- body:not(.authenticated) #loginCard{padding:23px}
-}
+.login-title{text-align:center;color:#075477;margin-bottom:8px}
+.login-subtitle{text-align:center;color:#607b8d;margin-bottom:20px}
+body:not(.authenticated){min-height:100vh;background:linear-gradient(135deg,rgba(0,35,60,.55),rgba(0,105,150,.35)),url("./file_00000000fca891f48e77b37c24952895.png") center center/cover fixed}
+body:not(.authenticated) header{background:transparent;padding:35px 15px 10px}
+body:not(.authenticated) main{max-width:460px;margin:20px auto}
+body:not(.authenticated) #loginCard{background:rgba(255,255,255,.94);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.6);padding:28px;border-radius:20px;box-shadow:0 15px 45px #001b2d55}
+body:not(.authenticated) #loginCard button{background:linear-gradient(90deg,#0879a8,#05a5bd);padding:15px}
+.login-footer{text-align:center;font-size:12px;color:#607b8d;margin-top:18px}
+.epal{text-align:center;font-weight:bold;color:#0879a8;font-size:19px;letter-spacing:3px;margin-top:15px}
+.info{background:#edf7fb;border-left:4px solid #0879a8;padding:12px;border-radius:8px;margin-top:12px;overflow-wrap:anywhere}
+.warning{background:#fff5e5;border-left:4px solid #d18a16;padding:12px;border-radius:8px;margin-top:12px}
+@media(max-width:600px){.grid{grid-template-columns:1fr}main{padding:10px}.card{padding:16px}body:not(.authenticated) main{margin:12px auto}body:not(.authenticated) #loginCard{padding:23px}}
 </style>
 </head>
-
 <body>
-
 <header>
  <div class="brand">
   <div class="brand-mark">💧</div>
-  <div class="brand-text">
-   <strong>PRO ÁGUA KK5000</strong>
-   <span>CENTRALIDADE KK5000</span>
-  </div>
+  <div class="brand-text"><strong>PRO ÁGUA KK5000</strong><span>CENTRALIDADE KK5000</span></div>
  </div>
  <p>Gestão e controlo de contadores de água</p>
 </header>
-
 <main>
-
 <section id="loginCard" class="card">
-
- <div class="login-title">
-  <h2>Acesso ao sistema</h2>
- </div>
-
- <p class="login-subtitle">
-  Bem-vindo ao sistema de gestão de água
- </p>
-
+ <div class="login-title"><h2>Acesso ao sistema</h2></div>
+ <p class="login-subtitle">Bem-vindo ao sistema de gestão de água</p>
  <label>Email</label>
  <input id="email" type="email" placeholder="Introduza o seu email" required>
-
  <label>Palavra-passe</label>
  <input id="password" type="password" placeholder="Introduza a palavra-passe" required>
-
  <button id="loginButton" onclick="entrar()">Entrar no sistema</button>
-
  <div id="loginStatus"></div>
-
  <div class="epal">EPAL</div>
-
- <div class="login-footer">
-  Água bem gerida, vida melhor!
-  <br>
-  PRO ÁGUA KK5000
- </div>
-
+ <div class="login-footer">Água bem gerida, vida melhor!<br>PRO ÁGUA KK5000</div>
 </section>
 
-
 <section id="app" class="hidden">
-
  <div class="card">
   <strong id="userInfo"></strong>
   <button class="secondary" onclick="sair()">Terminar sessão</button>
  </div>
 
  <form id="meterForm">
-
-  <div class="card">
-   <h3>1. Dados do proprietário</h3>
-
-   <label>Nome completo *</label>
-   <input id="ownerName" required>
-
+  <div class="card"><h3>1. Dados do proprietário</h3>
+   <label>Nome completo *</label><input id="ownerName" required>
    <div class="grid">
-    <div>
-     <label>Telefone</label>
-     <input id="ownerPhone" type="tel">
-    </div>
-
-    <div>
-     <label>Código de cliente EPAL *</label>
-     <input id="clientNumber" required>
-    </div>
+    <div><label>Telefone</label><input id="ownerPhone" type="tel"></div>
+    <div><label>Código de cliente EPAL *</label><input id="clientNumber" required></div>
    </div>
-
-   <label>Número do BI (apenas administrador)</label>
-   <input id="ownerBI">
+   <label>Número do BI (apenas administrador)</label><input id="ownerBI">
   </div>
-
-
-  <div class="card">
-   <h3>2. Dados do inquilino</h3>
-
-   <label>Nome completo</label>
-   <input id="tenantName">
-
-   <label>Telefone</label>
-   <input id="tenantPhone" type="tel">
+  <div class="card"><h3>2. Dados do inquilino</h3>
+   <label>Nome completo</label><input id="tenantName">
+   <label>Telefone</label><input id="tenantPhone" type="tel">
   </div>
-
-
-  <div class="card">
-   <h3>3. Localização do apartamento</h3>
-
+  <div class="card"><h3>3. Localização do apartamento</h3>
    <div class="grid">
-    <div>
-     <label>Edifício *</label>
-     <input id="building" placeholder="Ex.: A24C" required>
-    </div>
-
-    <div>
-     <label>Bloco *</label>
-     <select id="block" required>
-      <option value="">Selecionar bloco</option>
-      <option>A</option><option>B</option><option>C</option>
-      <option>D</option><option>E</option><option>F</option>
-      <option>G</option><option>H</option><option>I</option>
-      <option>J</option><option>K</option><option>L</option>
-      <option>M</option><option>N</option><option>O</option>
-      <option>P</option><option>Q</option><option>R</option>
-      <option>S</option><option>T</option><option>U</option>
-      <option>V</option><option>W</option><option>X</option>
-      <option>Y</option><option>Z</option>
-     </select>
-    </div>
-
-    <div>
-     <label>Andar *</label>
-     <select id="floor" required>
-      <option value="">Escolher</option>
-      <option>R/C</option>
-      <option>1</option>
-      <option>2</option>
-      <option>3</option>
-      <option>4</option>
-     </select>
-    </div>
-
-    <div>
-     <label>Porta *</label>
-     <input id="door" type="number" min="1" required>
-    </div>
+    <div><label>Edifício *</label><input id="building" placeholder="Ex.: A24C" required></div>
+    <div><label>Bloco *</label><select id="block" required><option value="">Selecionar bloco</option><option>A</option><option>B</option><option>C</option><option>D</option><option>E</option><option>F</option><option>G</option><option>H</option><option>I</option><option>J</option><option>K</option><option>L</option><option>M</option><option>N</option><option>O</option><option>P</option><option>Q</option><option>R</option><option>S</option><option>T</option><option>U</option><option>V</option><option>W</option><option>X</option><option>Y</option><option>Z</option></select></div>
+    <div><label>Andar *</label><select id="floor" required><option value="">Escolher</option><option>R/C</option><option>1</option><option>2</option><option>3</option><option>4</option></select></div>
+    <div><label>Porta *</label><input id="door" type="number" min="1" required></div>
    </div>
-
-   <label>Tipo de conta</label>
-   <select id="accountType">
-    <option value="residencial">Residencial</option>
-    <option value="comercial">Comercial</option>
-   </select>
-
-   <button type="button" class="secondary" onclick="capturarGPS()">
-    Obter localização GPS
-   </button>
-
-   <div id="gpsStatus">
-    Localização ainda não capturada.
-   </div>
+   <label>Tipo de conta</label><select id="accountType"><option value="residencial">Residencial</option><option value="comercial">Comercial</option></select>
+   <button type="button" class="secondary" onclick="capturarGPS()">Obter localização GPS</button>
+   <div id="gpsStatus">Localização ainda não capturada.</div>
   </div>
-
-
-  <div class="card">
-   <h3>4. Dados do contador</h3>
-
-   <label>Número do contador *</label>
-   <input id="meterNumber" required>
-
+  <div class="card"><h3>4. Dados do contador</h3>
+   <label>Número do contador *</label><input id="meterNumber" required>
    <div class="grid">
-    <div>
-     <label>Diâmetro (mm)</label>
-     <input id="diameter" type="number" step="any">
-    </div>
-
-    <div>
-     <label>Leitura inicial (m³)</label>
-     <input id="reading" type="number" step="any" value="0">
-    </div>
+    <div><label>Diâmetro (mm)</label><input id="diameter" type="number" step="any"></div>
+    <div><label>Leitura inicial (m³)</label><input id="reading" type="number" step="any" value="0"></div>
    </div>
-
-   <label>Contador parametrizado?</label>
-   <select id="parametrized">
-    <option value="false">Não</option>
-    <option value="true">Sim</option>
-   </select>
+   <label>Contador parametrizado?</label><select id="parametrized"><option value="false">Não</option><option value="true">Sim</option></select>
   </div>
-
-
-  <div class="card">
-   <h3>5. Fotografias</h3>
-
-   <label>Fotografia do mostrador</label>
-   <input id="displayPhoto" class="photoOption"
-    type="file" accept="image/*" capture="environment">
-
+  <div class="card"><h3>5. Fotografias</h3>
+   <label>Fotografia do mostrador</label><input id="displayPhoto" class="photoOption" type="file" accept="image/*" capture="environment">
    <img id="displayPreview" class="photoPreview hidden">
-
-   <label>Fotografia do contador instalado</label>
-   <input id="counterPhoto" class="photoOption"
-    type="file" accept="image/*" capture="environment">
-
+   <label>Fotografia do contador instalado</label><input id="counterPhoto" class="photoOption" type="file" accept="image/*" capture="environment">
    <img id="counterPreview" class="photoPreview hidden">
-
    <p>As fotografias serão enviadas para o armazenamento privado do PRO ÁGUA.</p>
   </div>
-
-
-  <div class="card">
-   <button id="saveButton" type="submit">Guardar instalação</button>
-   <div id="status"></div>
-  </div>
-
+  <div class="card"><button id="saveButton" type="submit">Guardar instalação</button><div id="status"></div></div>
  </form>
+
+ <div class="card" id="replacementCard">
+  <h3>6. Substituir contador</h3>
+  <p>Localize o apartamento e confirme o contador ativo antes de iniciar a substituição.</p>
+  <div class="grid">
+   <div><label>Edifício *</label><input id="subBuilding" placeholder="Ex.: A21c"></div>
+   <div><label>Bloco *</label><select id="subBlock"><option value="">Selecionar</option><option>A</option><option>B</option><option>C</option><option>D</option><option>E</option><option>F</option><option>G</option><option>H</option><option>I</option><option>J</option><option>K</option><option>L</option><option>M</option><option>N</option><option>O</option><option>P</option><option>Q</option><option>R</option><option>S</option><option>T</option><option>U</option><option>V</option><option>W</option><option>X</option><option>Y</option><option>Z</option></select></div>
+   <div><label>Andar *</label><select id="subFloor"><option value="">Selecionar</option><option>R/C</option><option>1</option><option>2</option><option>3</option><option>4</option></select></div>
+   <div><label>Porta *</label><input id="subDoor" type="number" min="1"></div>
+  </div>
+  <button type="button" id="searchCounterButton" onclick="procurarContadorAtivo()">Procurar contador</button>
+  <div id="subStatus"></div>
+  <div id="activeCounterInfo" class="info hidden"></div>
+  <div id="replacementFields" class="hidden">
+   <div class="warning">Confirme que o apartamento e o contador apresentado são os corretos. A substituição só será executada quando carregar no botão final.</div>
+   <label>Leitura final do contador antigo (m³) *</label>
+   <input id="oldFinalReading" type="number" min="0" step="any">
+   <label>Número do novo contador *</label><input id="newMeterNumber">
+   <div class="grid">
+    <div><label>Diâmetro do novo contador (mm) *</label><input id="newDiameter" type="number" min="0.1" step="any"></div>
+    <div><label>Leitura inicial do novo contador (m³) *</label><input id="newInitialReading" type="number" min="0" step="any" value="0"></div>
+   </div>
+   <label>Novo contador parametrizado?</label>
+   <select id="newParametrized"><option value="">Selecionar</option><option value="false">Não</option><option value="true">Sim</option></select>
+   <label>Fotografia do mostrador do novo contador (opcional)</label>
+   <input id="newDisplayPhoto" type="file" accept="image/*" capture="environment">
+   <img id="newDisplayPreview" class="photoPreview hidden">
+   <label>Fotografia do novo contador instalado (opcional)</label>
+   <input id="newCounterPhoto" type="file" accept="image/*" capture="environment">
+   <img id="newCounterPreview" class="photoPreview hidden">
+   <button type="button" class="danger" id="replaceButton" onclick="executarSubstituicao()">Confirmar substituição do contador</button>
+   <div id="replaceStatus"></div>
+  </div>
+ </div>
 </section>
 </main>
-
-
 <script>
 const SUPABASE_URL="https://wmxcarpomajelazcstqo.supabase.co";
 const SUPABASE_KEY="sb_publishable_RU44PF1Edg_ld-pVHfFXBQ_fnvq2tld";
-
 const supabaseClient=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
-
-let currentUser=null;
-let currentRole=null;
-let latitude=null;
-let longitude=null;
-
+let currentUser=null,currentRole=null,latitude=null,longitude=null;
+let selectedApartmentId=null,selectedOldInstallationId=null;
 const $=id=>document.getElementById(id);
 const BUCKET="pro-agua-fotos";
 
-
 async function entrar(){
-
- const email=$("email").value.trim();
- const password=$("password").value;
-
- $("loginStatus").textContent="A entrar...";
- $("loginButton").disabled=true;
-
- const {data,error}=await supabaseClient.auth.signInWithPassword({
-  email,password
- });
-
+ const email=$("email").value.trim(),password=$("password").value;
+ $("loginStatus").textContent="A entrar...";$("loginButton").disabled=true;
+ const {data,error}=await supabaseClient.auth.signInWithPassword({email,password});
  $("loginButton").disabled=false;
-
- if(error){
-  $("loginStatus").textContent="Erro: "+error.message;
-  return;
- }
-
+ if(error){$("loginStatus").textContent="Erro: "+error.message;return;}
  currentUser=data.user;
-
- const {data:profile,error:profileError}=await supabaseClient
-  .from("profiles")
-  .select("role,full_name")
-  .eq("id",currentUser.id)
-  .single();
-
- if(profileError || !profile){
-  $("loginStatus").textContent="Não foi possível consultar o perfil.";
-  await supabaseClient.auth.signOut();
-  return;
- }
-
+ const {data:profile,error:profileError}=await supabaseClient.from("profiles").select("role,full_name").eq("id",currentUser.id).single();
+ if(profileError||!profile){$("loginStatus").textContent="Não foi possível consultar o perfil.";await supabaseClient.auth.signOut();return;}
  currentRole=profile.role;
-
- if(!["admin","technician"].includes(currentRole)){
-  $("loginStatus").textContent="Utilizador sem autorização.";
-  await supabaseClient.auth.signOut();
-  return;
- }
-
- document.body.classList.add("authenticated");
-
- $("loginCard").classList.add("hidden");
- $("app").classList.remove("hidden");
-
- $("userInfo").textContent=
-  "Utilizador: "+(profile.full_name||currentUser.email)+
-  " | Perfil: "+currentRole;
-
+ if(!["admin","technician"].includes(currentRole)){$("loginStatus").textContent="Utilizador sem autorização.";await supabaseClient.auth.signOut();return;}
+ document.body.classList.add("authenticated");$("loginCard").classList.add("hidden");$("app").classList.remove("hidden");
+ $("userInfo").textContent="Utilizador: "+(profile.full_name||currentUser.email)+" | Perfil: "+currentRole;
  $("ownerBI").disabled=currentRole!=="admin";
 }
-
-
-async function sair(){
- await supabaseClient.auth.signOut();
- location.reload();
-}
-
-
+async function sair(){await supabaseClient.auth.signOut();location.reload();}
 function capturarGPS(){
-
- if(!navigator.geolocation){
-  $("gpsStatus").textContent="GPS não disponível.";
-  return;
- }
-
+ if(!navigator.geolocation){$("gpsStatus").textContent="GPS não disponível.";return;}
  $("gpsStatus").textContent="A obter localização...";
-
- navigator.geolocation.getCurrentPosition(pos=>{
-
-  latitude=pos.coords.latitude;
-  longitude=pos.coords.longitude;
-
-  $("gpsStatus").textContent=
-   "GPS capturado: "+
-   latitude.toFixed(6)+", "+longitude.toFixed(6);
-
- },()=>{
-
-  $("gpsStatus").textContent=
-   "Não foi possível obter GPS. Autorize a localização.";
-
- },{
-  enableHighAccuracy:true,
-  timeout:15000
- });
+ navigator.geolocation.getCurrentPosition(pos=>{latitude=pos.coords.latitude;longitude=pos.coords.longitude;$("gpsStatus").textContent="GPS capturado: "+latitude.toFixed(6)+", "+longitude.toFixed(6);},()=>$("gpsStatus").textContent="Não foi possível obter GPS. Autorize a localização.",{enableHighAccuracy:true,timeout:15000});
 }
-
-
 function mostrarFoto(inputId,previewId){
-
- $(inputId).addEventListener("change",()=>{
-
-  const file=$(inputId).files[0];
-
-  if(!file)return;
-
-  const preview=$(previewId);
-
-  if(preview.src.startsWith("blob:")){
-   URL.revokeObjectURL(preview.src);
-  }
-
-  preview.src=URL.createObjectURL(file);
-  preview.classList.remove("hidden");
- });
+ $(inputId).addEventListener("change",()=>{const file=$(inputId).files[0];if(!file)return;const preview=$(previewId);if(preview.src.startsWith("blob:"))URL.revokeObjectURL(preview.src);preview.src=URL.createObjectURL(file);preview.classList.remove("hidden");});
 }
-
-mostrarFoto("displayPhoto","displayPreview");
-mostrarFoto("counterPhoto","counterPreview");
-
-
-function numero(id){
- const v=$(id).value.trim();
- return v===""?null:Number(v);
-}
-
-
+mostrarFoto("displayPhoto","displayPreview");mostrarFoto("counterPhoto","counterPreview");
+mostrarFoto("newDisplayPhoto","newDisplayPreview");mostrarFoto("newCounterPhoto","newCounterPreview");
+function numero(id){const v=$(id).value.trim();return v===""?null:Number(v);}
 function extensaoFicheiro(file){
-
  const extensao=file.name.split(".").pop().toLowerCase();
-
- if(["jpg","jpeg","png","webp","heic","heif"].includes(extensao)){
-  return extensao;
- }
-
- const tipos={
-  "image/jpeg":"jpg",
-  "image/png":"png",
-  "image/webp":"webp",
-  "image/heic":"heic",
-  "image/heif":"heif"
- };
-
+ if(["jpg","jpeg","png","webp","heic","heif"].includes(extensao))return extensao;
+ const tipos={"image/jpeg":"jpg","image/png":"png","image/webp":"webp","image/heic":"heic","image/heif":"heif"};
  return tipos[file.type]||"jpg";
 }
-
-
 async function carregarFoto(file,installationId,tipo){
-
  if(!file)return null;
-
- if(!file.type.startsWith("image/")){
-  throw new Error("O ficheiro selecionado não é uma imagem.");
- }
-
- if(file.size>50*1024*1024){
-  throw new Error("A fotografia ultrapassa o limite de 50 MB.");
- }
-
- const nome=tipo+"-"+Date.now()+"."+extensaoFicheiro(file);
- const caminho=installationId+"/"+nome;
-
- const {error}=await supabaseClient.storage
-  .from(BUCKET)
-  .upload(caminho,file,{
-   contentType:file.type,
-   upsert:false
-  });
-
+ if(!file.type.startsWith("image/"))throw new Error("O ficheiro selecionado não é uma imagem.");
+ if(file.size>50*1024*1024)throw new Error("A fotografia ultrapassa o limite de 50 MB.");
+ const nome=tipo+"-"+Date.now()+"."+extensaoFicheiro(file),caminho=installationId+"/"+nome;
+ const {error}=await supabaseClient.storage.from(BUCKET).upload(caminho,file,{contentType:file.type,upsert:false});
  if(error)throw error;
-
  return caminho;
 }
-
-
 $("meterForm").addEventListener("submit",async event=>{
-
  event.preventDefault();
-
- if(!currentUser){
-  $("status").textContent="Faça login novamente.";
-  return;
- }
-
- const fotoMostrador=$("displayPhoto").files[0]||null;
- const fotoContador=$("counterPhoto").files[0]||null;
-
+ if(!currentUser){$("status").textContent="Faça login novamente.";return;}
+ const fotoMostrador=$("displayPhoto").files[0]||null,fotoContador=$("counterPhoto").files[0]||null;
  const parametros={
-
-  p_owner_name:$("ownerName").value.trim(),
-  p_owner_phone:$("ownerPhone").value.trim()||null,
-  p_client_number:$("clientNumber").value.trim(),
-
-  p_owner_bi:currentRole==="admin"
-   ?($("ownerBI").value.trim()||null):null,
-
-  p_tenant_name:$("tenantName").value.trim()||null,
-  p_tenant_phone:$("tenantPhone").value.trim()||null,
-
-  p_building:$("building").value.trim(),
-  p_door:$("door").value.trim(),
-  p_floor:$("floor").value,
-  p_block:$("block").value,
-  p_account_type:$("accountType").value,
-
-  p_meter_number:$("meterNumber").value.trim(),
-  p_diameter:numero("diameter"),
-  p_reading:numero("reading")??0,
-  p_parametrized:$("parametrized").value==="true",
-
-  p_latitude:latitude,
-  p_longitude:longitude
+  p_owner_name:$("ownerName").value.trim(),p_owner_phone:$("ownerPhone").value.trim()||null,p_client_number:$("clientNumber").value.trim(),
+  p_owner_bi:currentRole==="admin"?($("ownerBI").value.trim()||null):null,
+  p_tenant_name:$("tenantName").value.trim()||null,p_tenant_phone:$("tenantPhone").value.trim()||null,
+  p_building:$("building").value.trim(),p_door:$("door").value.trim(),p_floor:$("floor").value,p_block:$("block").value,p_account_type:$("accountType").value,
+  p_meter_number:$("meterNumber").value.trim(),p_diameter:numero("diameter"),p_reading:numero("reading")??0,p_parametrized:$("parametrized").value==="true",p_latitude:latitude,p_longitude:longitude
  };
-
- $("saveButton").disabled=true;
- $("saveButton").textContent="A guardar...";
- $("status").textContent="A registar a instalação...";
-
+ $("saveButton").disabled=true;$("saveButton").textContent="A guardar...";$("status").textContent="A registar a instalação...";
  try{
-
-  const {data,error}=await supabaseClient.rpc(
-   "registar_instalacao",parametros
-  );
-
-  if(error)throw error;
-
-  const installationId=data?.installation_id;
-
-  if(!installationId){
-   throw new Error(
-    "A instalação foi registada, mas não recebemos o identificador."
-   );
-  }
-
-  $("status").textContent=
-   "Instalação registada. A carregar fotografias...";
-
-  let caminhoMostrador=null;
-  let caminhoContador=null;
-
-  if(fotoMostrador){
-   caminhoMostrador=await carregarFoto(
-    fotoMostrador,installationId,"mostrador"
-   );
-  }
-
-  if(fotoContador){
-   caminhoContador=await carregarFoto(
-    fotoContador,installationId,"contador-instalado"
-   );
-  }
-
+  const {data,error}=await supabaseClient.rpc("registar_instalacao",parametros);if(error)throw error;
+  const installationId=data?.installation_id;if(!installationId)throw new Error("A instalação foi registada, mas não recebemos o identificador.");
+  $("status").textContent="Instalação registada. A carregar fotografias...";
+  let caminhoMostrador=null,caminhoContador=null;
+  if(fotoMostrador)caminhoMostrador=await carregarFoto(fotoMostrador,installationId,"mostrador");
+  if(fotoContador)caminhoContador=await carregarFoto(fotoContador,installationId,"contador-instalado");
   if(caminhoMostrador||caminhoContador){
-
-   const atualizacao={};
-
-   if(caminhoMostrador){
-    atualizacao.display_photo_path=caminhoMostrador;
-   }
-
-   if(caminhoContador){
-    atualizacao.installed_counter_photo_path=caminhoContador;
-   }
-
-   const {error:updateError}=await supabaseClient
-    .from("installations")
-    .update(atualizacao)
-    .eq("id",installationId);
-
-   if(updateError)throw updateError;
+   const atualizacao={};if(caminhoMostrador)atualizacao.display_photo_path=caminhoMostrador;if(caminhoContador)atualizacao.installed_counter_photo_path=caminhoContador;
+   const {error:updateError}=await supabaseClient.from("installations").update(atualizacao).eq("id",installationId);if(updateError)throw updateError;
   }
-
-  $("status").textContent=
-   "Sucesso! Instalação e fotografias guardadas no Supabase.";
-
-  $("meterForm").reset();
-
-  latitude=null;
-  longitude=null;
-
-  $("gpsStatus").textContent=
-   "Localização ainda não capturada.";
-
-  ["displayPreview","counterPreview"].forEach(id=>{
-
-   const preview=$(id);
-
-   if(preview.src.startsWith("blob:")){
-    URL.revokeObjectURL(preview.src);
-   }
-
-   preview.src="";
-   preview.classList.add("hidden");
-  });
-
- }catch(error){
-
-  $("status").textContent=
-   "Atenção: "+error.message+
-   " Verifique o registo e as fotografias antes de tentar novamente.";
-
- }finally{
-
-  $("saveButton").disabled=false;
-  $("saveButton").textContent="Guardar instalação";
- }
+  $("status").textContent="Sucesso! Instalação e fotografias guardadas no Supabase.";
+  $("meterForm").reset();latitude=null;longitude=null;$("gpsStatus").textContent="Localização ainda não capturada.";
+  ["displayPreview","counterPreview"].forEach(id=>{const p=$(id);if(p.src.startsWith("blob:"))URL.revokeObjectURL(p.src);p.src="";p.classList.add("hidden");});
+ }catch(error){$("status").textContent="Atenção: "+error.message+" Verifique o registo e as fotografias antes de tentar novamente.";}
+ finally{$("saveButton").disabled=false;$("saveButton").textContent="Guardar instalação";}
 });
-</script>
 
+async function procurarContadorAtivo(){
+ $("subStatus").textContent="A procurar apartamento...";
+ $("activeCounterInfo").classList.add("hidden");$("replacementFields").classList.add("hidden");
+ selectedApartmentId=null;selectedOldInstallationId=null;
+ const buildingName=$("subBuilding").value.trim(),block=$("subBlock").value,floor=$("subFloor").value,door=$("subDoor").value.trim();
+ if(!buildingName||!block||!floor||!door){$("subStatus").textContent="Preencha edifício, bloco, andar e porta.";return;}
+ $("searchCounterButton").disabled=true;
+ try{
+  const {data:building,error:buildingError}=await supabaseClient.from("buildings").select("id").eq("name",buildingName).maybeSingle();
+  if(buildingError)throw buildingError;
+  if(!building){$("subStatus").textContent="Edifício não encontrado.";return;}
+  const {data:apartment,error:apartmentError}=await supabaseClient.from("apartments").select("id").eq("building_id",building.id).eq("block",block).eq("floor",floor).eq("door",door).maybeSingle();
+  if(apartmentError)throw apartmentError;
+  if(!apartment){$("subStatus").textContent="Apartamento não encontrado. Confirme os dados.";return;}
+  const {data:installation,error:installationError}=await supabaseClient.from("installations").select("id,counter_id,initial_reading,diameter_mm,parametrized,installed_at").eq("apartment_id",apartment.id).is("removed_at",null).maybeSingle();
+  if(installationError)throw installationError;
+  if(!installation){$("subStatus").textContent="Este apartamento não tem contador ativo registado.";return;}
+  const {data:counter,error:counterError}=await supabaseClient.from("water_counters").select("meter_number").eq("id",installation.counter_id).single();
+  if(counterError)throw counterError;
+  selectedApartmentId=apartment.id;selectedOldInstallationId=installation.id;
+  $("activeCounterInfo").innerHTML="<strong>Contador atualmente instalado</strong><br>Número: "+escaparHTML(counter.meter_number)+"<br>Leitura inicial: "+escaparHTML(String(installation.initial_reading))+" m³<br>Diâmetro: "+escaparHTML(String(installation.diameter_mm))+" mm<br>Parametrizado: "+(installation.parametrized?"Sim":"Não");
+  $("activeCounterInfo").classList.remove("hidden");$("replacementFields").classList.remove("hidden");
+  $("subStatus").textContent="Apartamento encontrado. Verifique o contador apresentado.";
+ }catch(error){$("subStatus").textContent="Erro na pesquisa: "+error.message;}
+ finally{$("searchCounterButton").disabled=false;}
+}
+function escaparHTML(value){return String(value).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+
+async function executarSubstituicao(){
+ if(!selectedApartmentId||!selectedOldInstallationId){$("replaceStatus").textContent="Primeiro procure o apartamento.";return;}
+ const oldReading=numero("oldFinalReading"),newNumber=$("newMeterNumber").value.trim(),newDiameter=numero("newDiameter"),newReading=numero("newInitialReading"),newParam=$("newParametrized").value;
+ if(oldReading===null||oldReading<0||!newNumber||newDiameter===null||newDiameter<=0||newReading===null||newReading<0||newParam===""){$("replaceStatus").textContent="Preencha todos os campos obrigatórios corretamente.";return;}
+ if(!confirm("Confirma a substituição do contador apresentado por "+newNumber+"? O contador antigo ficará no histórico."))return;
+ $("replaceButton").disabled=true;$("replaceButton").textContent="A substituir...";$("replaceStatus").textContent="A executar substituição...";
+ try{
+  const {data,error}=await supabaseClient.rpc("substituir_contador",{
+   p_apartment_id:selectedApartmentId,p_old_final_reading:oldReading,p_new_meter_number:newNumber,
+   p_new_diameter:newDiameter,p_new_initial_reading:newReading,p_new_parametrized:newParam==="true"
+  });
+  if(error)throw error;
+  const newInstallationId=data?.new_installation_id;
+  if(!newInstallationId)throw new Error("A função não devolveu o identificador do novo registo.");
+  let displayPath=null,counterPath=null;
+  const displayFile=$("newDisplayPhoto").files[0]||null,counterFile=$("newCounterPhoto").files[0]||null;
+  if(displayFile)displayPath=await carregarFoto(displayFile,newInstallationId,"mostrador-substituicao");
+  if(counterFile)counterPath=await carregarFoto(counterFile,newInstallationId,"contador-substituido");
+  const update={};if(displayPath)update.display_photo_path=displayPath;if(counterPath)update.installed_counter_photo_path=counterPath;
+  if(Object.keys(update).length){const {error:updateError}=await supabaseClient.from("installations").update(update).eq("id",newInstallationId);if(updateError)throw updateError;}
+  $("replaceStatus").textContent="Substituição concluída. O contador antigo foi mantido no histórico.";
+  $("oldFinalReading").value="";$("newMeterNumber").value="";$("newDiameter").value="";$("newInitialReading").value="0";$("newParametrized").value="";
+  $("newDisplayPhoto").value="";$("newCounterPhoto").value="";
+  ["newDisplayPreview","newCounterPreview"].forEach(id=>{const p=$(id);if(p.src.startsWith("blob:"))URL.revokeObjectURL(p.src);p.src="";p.classList.add("hidden");});
+  $("replacementFields").classList.add("hidden");$("activeCounterInfo").classList.add("hidden");
+  $("subStatus").textContent="Substituição registada com sucesso.";
+  selectedApartmentId=null;selectedOldInstallationId=null;
+ }catch(error){$("replaceStatus").textContent="Erro: "+error.message+" Se a substituição já tiver sido executada, não repita antes de verificar o contador ativo.";}
+ finally{$("replaceButton").disabled=false;$("replaceButton").textContent="Confirmar substituição do contador";}
+}
+</script>
 </body>
 </html>
