@@ -100,7 +100,7 @@ button:disabled{opacity:.6}
  margin-top:15px;
 }
 
-/* CARREGAMENTO DE FOTOGRAFIAS E VÍDEOS */
+/* FOTOGRAFIAS */
 .upload-box{
  background:#f8fbfd;
  border:2px dashed #1684b5;
@@ -108,7 +108,6 @@ button:disabled{opacity:.6}
  padding:22px 15px;
  margin:15px 0 25px;
  text-align:center;
- transition:.2s;
 }
 .upload-box h4{
  color:#063653;
@@ -123,17 +122,25 @@ button:disabled{opacity:.6}
  color:#526b7b;
  font-size:14px;
 }
-.upload-box button{
+.upload-main-button{
  background:#087eaa;
- color:white;
  padding:12px 24px;
- border-radius:8px;
  margin:8px 0;
 }
-.upload-box.dragover{
- background:#e0f4ff;
- border-color:#063653;
+.upload-options{
+ display:flex;
+ justify-content:center;
+ gap:10px;
+ flex-wrap:wrap;
+ margin:12px 0;
 }
+.upload-options button{
+ flex:1;
+ min-width:130px;
+ max-width:220px;
+}
+.camera-button{background:#087eaa}
+.gallery-button{background:#176b48}
 .upload-status{
  color:#087eaa;
  font-weight:bold;
@@ -150,6 +157,10 @@ button:disabled{opacity:.6}
  border:1px solid #ccd8e0;
  background:#f5f9fc;
  display:block;
+}
+.upload-box.dragover{
+ background:#e0f4ff;
+ border-color:#063653;
 }
 footer{
  text-align:center;
@@ -169,12 +180,8 @@ footer{
  <p>Gestão e controlo de contadores de água</p>
 
  <form id="loginForm">
-  <input id="email" type="email"
-   placeholder="E-mail" required>
-
-  <input id="password" type="password"
-   placeholder="Palavra-passe" required>
-
+  <input id="email" type="email" placeholder="E-mail" required>
+  <input id="password" type="password" placeholder="Palavra-passe" required>
   <button id="loginButton">Entrar no sistema</button>
  </form>
 
@@ -184,278 +191,280 @@ footer{
 <!-- PAINEL PRINCIPAL -->
 <div id="dashboard" hidden>
 
- <header>
-  <h1>💧 PRO ÁGUA KK5000</h1>
-  <p>Sistema de Gestão de Contadores de Água</p>
- </header>
+<header>
+ <h1>💧 PRO ÁGUA KK5000</h1>
+ <p>Sistema de Gestão de Contadores de Água</p>
+</header>
 
- <main>
-  <div class="panel">
+<main>
+<div class="panel">
 
-   <div class="top">
-    <div>
-     <h2>Bem-vindo, <span id="userName"></span></h2>
-     <p id="userRole"></p>
-    </div>
+<div class="top">
+ <div>
+  <h2>Bem-vindo, <span id="userName"></span></h2>
+  <p id="userRole"></p>
+ </div>
+ <button class="logout" id="logoutButton">Sair</button>
+</div>
 
-    <button class="logout" id="logoutButton">Sair</button>
-   </div>
+<!-- MENU -->
+<div id="mainMenu">
+ <div class="grid">
 
-   <!-- MENU -->
-   <div id="mainMenu">
-    <div class="grid">
-
-     <div class="card">
-      <h3>➕ Novo registo</h3>
-      <p>Registar instalação de contador.</p>
-      <button onclick="openInstallationForm()">Abrir</button>
-     </div>
-
-     <div class="card">
-      <h3>🚰 Em funcionamento</h3>
-      <p>Consultar contadores instalados.</p>
-      <button onclick="showMessage('Consulta será ligada à base de dados.')">Consultar</button>
-     </div>
-
-     <div class="card">
-      <h3>🔄 Substituídos</h3>
-      <p>Consultar histórico de contadores.</p>
-      <button onclick="showMessage('Histórico será ligado à base de dados.')">Consultar</button>
-     </div>
-
-     <div class="card">
-      <h3>🔎 Pesquisa</h3>
-      <p>Pesquisar clientes e contadores.</p>
-      <button onclick="showMessage('Pesquisa será construída na próxima etapa.')">Pesquisar</button>
-     </div>
-
-     <div class="card">
-      <h3>📊 Relatórios</h3>
-      <p>Relatórios de instalações e técnicos.</p>
-      <button onclick="showMessage('Relatórios serão construídos na próxima etapa.')">Abrir</button>
-     </div>
-
-     <div class="card" id="technicianCard">
-      <h3>👷 Gestão de técnicos</h3>
-      <p>Consultar e gerir técnicos.</p>
-      <button onclick="showMessage('Gestão de técnicos será construída na próxima etapa.')">Abrir</button>
-     </div>
-
-    </div>
-   </div>
-
-   <!-- FORMULÁRIO DE INSTALAÇÃO -->
-   <div id="installationForm" hidden>
-
-    <h2>➕ Novo registo de instalação</h2>
-    <p>Preencha os dados da instalação do contador.</p>
-
-    <form id="meterForm">
-
-     <!-- PROPRIETÁRIO -->
-     <div class="section">
-      <h3>1. Dados do proprietário</h3>
-
-      <label>Nome completo</label>
-      <input id="ownerName" required>
-
-      <label>Telefone</label>
-      <input id="ownerPhone" type="tel" required>
-
-      <label>Código de cliente EPAL</label>
-      <input id="clientNumber">
-
-      <label>Número do BI</label>
-      <input id="ownerBI">
-     </div>
-
-     <!-- INQUILINO -->
-     <div class="section">
-      <h3>2. Dados do inquilino (opcional)</h3>
-
-      <label>Nome completo</label>
-      <input id="tenantName">
-
-      <label>Telefone</label>
-      <input id="tenantPhone" type="tel">
-     </div>
-
-     <!-- APARTAMENTO -->
-     <div class="section">
-      <h3>3. Identificação do apartamento</h3>
-
-      <label>Edifício</label>
-      <input id="building" placeholder="Ex.: A24C" required>
-
-      <label>Porta / Apartamento</label>
-      <input id="door" type="number" min="1" step="1" placeholder="Ex.: 11" required>
-
-      <label>Andar</label>
-      <select id="floor" required>
-       <option value="">Seleccionar andar</option>
-       <option value="R/C">Rés-do-chão (R/C)</option>
-       <option value="1">1.º andar</option>
-       <option value="2">2.º andar</option>
-       <option value="3">3.º andar</option>
-       <option value="4">4.º andar</option>
-      </select>
-
-      <label>Bloco</label>
-      <select id="block" required>
-       <option value="">Seleccionar bloco</option>
-       <option value="A">A</option>
-       <option value="B">B</option>
-       <option value="C">C</option>
-       <option value="D">D</option>
-       <option value="E">E</option>
-       <option value="F">F</option>
-       <option value="G">G</option>
-       <option value="H">H</option>
-       <option value="I">I</option>
-       <option value="J">J</option>
-       <option value="K">K</option>
-       <option value="L">L</option>
-       <option value="M">M</option>
-       <option value="N">N</option>
-       <option value="O">O</option>
-       <option value="P">P</option>
-       <option value="Q">Q</option>
-       <option value="R">R</option>
-       <option value="S">S</option>
-       <option value="T">T</option>
-       <option value="U">U</option>
-       <option value="V">V</option>
-       <option value="W">W</option>
-       <option value="X">X</option>
-       <option value="Y">Y</option>
-       <option value="Z">Z</option>
-      </select>
-
-      <label>Tipo de conta</label>
-      <select id="accountType">
-       <option value="residencial">Residencial</option>
-       <option value="comercial">Comercial</option>
-      </select>
-     </div>
-
-     <!-- CONTADOR -->
-     <div class="section">
-      <h3>4. Dados do contador</h3>
-
-      <label>Número do contador</label>
-      <input id="meterNumber" required>
-
-      <label>Diâmetro (mm)</label>
-      <input id="diameter" type="number">
-
-      <label>Leitura inicial (m³)</label>
-      <input id="reading" type="number" step="0.01">
-
-      <label>Contador parametrizado?</label>
-      <select id="parametrized">
-       <option value="true">Sim</option>
-       <option value="false">Não</option>
-      </select>
-     </div>
-
-     <!-- FOTOGRAFIAS -->
-     <div class="section">
-      <h3>5. Fotografias</h3>
-
-      <!-- MOSTRADOR -->
-      <div class="upload-box" id="displayDropZone">
-       <h4>Fotografia do mostrador</h4>
-
-       <div class="upload-icon">☁️</div>
-
-       <p><strong>Arrastar e Largar</strong></p>
-       <p>Arraste um ficheiro ou clique abaixo para fazer o upload.</p>
-
-       <button type="button"
-        onclick="document.getElementById('displayUpload').click()">
-        Carregar ficheiro
-       </button>
-
-       <input type="file"
-        id="displayUpload"
-        accept="image/*,video/*"
-        hidden>
-
-       <p id="displayStatus" class="upload-status">
-        Nenhum ficheiro seleccionado.
-       </p>
-
-       <div id="displayPreview" class="upload-preview"></div>
-      </div>
-
-      <!-- CONTADOR INSTALADO -->
-      <div class="upload-box" id="counterDropZone">
-       <h4>Fotografia do contador instalado</h4>
-
-       <div class="upload-icon">☁️</div>
-
-       <p><strong>Arrastar e Largar</strong></p>
-       <p>Arraste um ficheiro ou clique abaixo para fazer o upload.</p>
-
-       <button type="button"
-        onclick="document.getElementById('counterUpload').click()">
-        Carregar ficheiro
-       </button>
-
-       <input type="file"
-        id="counterUpload"
-        accept="image/*,video/*"
-        hidden>
-
-       <p id="counterStatus" class="upload-status">
-        Nenhum ficheiro seleccionado.
-       </p>
-
-       <div id="counterPreview" class="upload-preview"></div>
-      </div>
-
-     </div>
-
-     <!-- GPS -->
-     <div class="section">
-      <h3>6. Localização e instalação</h3>
-
-      <label>Latitude do edifício</label>
-      <input id="latitude" readonly>
-
-      <label>Longitude do edifício</label>
-      <input id="longitude" readonly>
-
-      <button type="button" onclick="getGPS()">📍 Obter GPS</button>
-
-      <p id="gpsMessage"></p>
-     </div>
-
-     <div class="notice">
-      A data, hora e identificação do técnico serão associadas automaticamente na ligação à base de dados.
-     </div>
-
-     <div class="actions">
-      <button type="submit">Validar formulário</button>
-
-      <button type="button" class="logout" onclick="closeInstallationForm()">
-       Voltar
-      </button>
-     </div>
-
-    </form>
-
-    <div id="formMessage"></div>
-
-   </div>
-
-   <div id="panelMessage" class="notice" hidden></div>
-
+  <div class="card">
+   <h3>➕ Novo registo</h3>
+   <p>Registar instalação de contador.</p>
+   <button onclick="openInstallationForm()">Abrir</button>
   </div>
- </main>
 
- <footer>Centralidade KK5000 · PRO ÁGUA</footer>
+  <div class="card">
+   <h3>🚰 Em funcionamento</h3>
+   <p>Consultar contadores instalados.</p>
+   <button onclick="showMessage('Consulta será ligada à base de dados.')">Consultar</button>
+  </div>
 
+  <div class="card">
+   <h3>🔄 Substituídos</h3>
+   <p>Consultar histórico de contadores.</p>
+   <button onclick="showMessage('Histórico será ligado à base de dados.')">Consultar</button>
+  </div>
+
+  <div class="card">
+   <h3>🔎 Pesquisa</h3>
+   <p>Pesquisar clientes e contadores.</p>
+   <button onclick="showMessage('Pesquisa será construída na próxima etapa.')">Pesquisar</button>
+  </div>
+
+  <div class="card">
+   <h3>📊 Relatórios</h3>
+   <p>Relatórios de instalações e técnicos.</p>
+   <button onclick="showMessage('Relatórios serão construídos na próxima etapa.')">Abrir</button>
+  </div>
+
+  <div class="card" id="technicianCard">
+   <h3>👷 Gestão de técnicos</h3>
+   <p>Consultar e gerir técnicos.</p>
+   <button onclick="showMessage('Gestão de técnicos será construída na próxima etapa.')">Abrir</button>
+  </div>
+
+ </div>
+</div>
+
+<!-- FORMULÁRIO -->
+<div id="installationForm" hidden>
+
+<h2>➕ Novo registo de instalação</h2>
+<p>Preencha os dados da instalação do contador.</p>
+
+<form id="meterForm">
+
+<!-- PROPRIETÁRIO -->
+<div class="section">
+ <h3>1. Dados do proprietário</h3>
+
+ <label>Nome completo</label>
+ <input id="ownerName" required>
+
+ <label>Telefone</label>
+ <input id="ownerPhone" type="tel" required>
+
+ <label>Código de cliente EPAL</label>
+ <input id="clientNumber">
+
+ <label>Número do BI</label>
+ <input id="ownerBI">
+</div>
+
+<!-- INQUILINO -->
+<div class="section">
+ <h3>2. Dados do inquilino (opcional)</h3>
+
+ <label>Nome completo</label>
+ <input id="tenantName">
+
+ <label>Telefone</label>
+ <input id="tenantPhone" type="tel">
+</div>
+
+<!-- APARTAMENTO -->
+<div class="section">
+ <h3>3. Identificação do apartamento</h3>
+
+ <label>Edifício</label>
+ <input id="building" placeholder="Ex.: A24C" required>
+
+ <label>Porta / Apartamento</label>
+ <input id="door" type="number" min="1" step="1" placeholder="Ex.: 11" required>
+
+ <label>Andar</label>
+ <select id="floor" required>
+  <option value="">Seleccionar andar</option>
+  <option value="R/C">Rés-do-chão (R/C)</option>
+  <option value="1">1.º andar</option>
+  <option value="2">2.º andar</option>
+  <option value="3">3.º andar</option>
+  <option value="4">4.º andar</option>
+ </select>
+
+ <label>Bloco</label>
+ <select id="block" required>
+  <option value="">Seleccionar bloco</option>
+  <option value="A">A</option><option value="B">B</option>
+  <option value="C">C</option><option value="D">D</option>
+  <option value="E">E</option><option value="F">F</option>
+  <option value="G">G</option><option value="H">H</option>
+  <option value="I">I</option><option value="J">J</option>
+  <option value="K">K</option><option value="L">L</option>
+  <option value="M">M</option><option value="N">N</option>
+  <option value="O">O</option><option value="P">P</option>
+  <option value="Q">Q</option><option value="R">R</option>
+  <option value="S">S</option><option value="T">T</option>
+  <option value="U">U</option><option value="V">V</option>
+  <option value="W">W</option><option value="X">X</option>
+  <option value="Y">Y</option><option value="Z">Z</option>
+ </select>
+
+ <label>Tipo de conta</label>
+ <select id="accountType">
+  <option value="residencial">Residencial</option>
+  <option value="comercial">Comercial</option>
+ </select>
+</div>
+
+<!-- CONTADOR -->
+<div class="section">
+ <h3>4. Dados do contador</h3>
+
+ <label>Número do contador</label>
+ <input id="meterNumber" required>
+
+ <label>Diâmetro (mm)</label>
+ <input id="diameter" type="number">
+
+ <label>Leitura inicial (m³)</label>
+ <input id="reading" type="number" step="0.01">
+
+ <label>Contador parametrizado?</label>
+ <select id="parametrized">
+  <option value="true">Sim</option>
+  <option value="false">Não</option>
+ </select>
+</div>
+
+<!-- FOTOGRAFIAS -->
+<div class="section">
+<h3>5. Fotografias</h3>
+
+<!-- MOSTRADOR -->
+<div class="upload-box" id="displayDropZone">
+ <h4>Fotografia do mostrador</h4>
+ <div class="upload-icon">📷</div>
+ <p>Escolha como pretende adicionar a fotografia.</p>
+
+ <button type="button" class="upload-main-button"
+  onclick="toggleOptions('displayOptions')">
+  Carregar ficheiro
+ </button>
+
+ <div id="displayOptions" class="upload-options" hidden>
+  <button type="button" class="camera-button"
+   onclick="document.getElementById('displayCamera').click()">
+   📸 Tirar fotografia
+  </button>
+
+  <button type="button" class="gallery-button"
+   onclick="document.getElementById('displayGallery').click()">
+   🖼️ Escolher da galeria
+  </button>
+ </div>
+
+ <input type="file" id="displayCamera"
+  accept="image/*" capture="environment" hidden>
+
+ <input type="file" id="displayGallery"
+  accept="image/*,video/*" hidden>
+
+ <p id="displayStatus" class="upload-status">
+  Nenhum ficheiro seleccionado.
+ </p>
+
+ <div id="displayPreview" class="upload-preview"></div>
+</div>
+
+<!-- CONTADOR INSTALADO -->
+<div class="upload-box" id="counterDropZone">
+ <h4>Fotografia do contador instalado</h4>
+ <div class="upload-icon">🚰</div>
+ <p>Escolha como pretende adicionar a fotografia.</p>
+
+ <button type="button" class="upload-main-button"
+  onclick="toggleOptions('counterOptions')">
+  Carregar ficheiro
+ </button>
+
+ <div id="counterOptions" class="upload-options" hidden>
+  <button type="button" class="camera-button"
+   onclick="document.getElementById('counterCamera').click()">
+   📸 Tirar fotografia
+  </button>
+
+  <button type="button" class="gallery-button"
+   onclick="document.getElementById('counterGallery').click()">
+   🖼️ Escolher da galeria
+  </button>
+ </div>
+
+ <input type="file" id="counterCamera"
+  accept="image/*" capture="environment" hidden>
+
+ <input type="file" id="counterGallery"
+  accept="image/*,video/*" hidden>
+
+ <p id="counterStatus" class="upload-status">
+  Nenhum ficheiro seleccionado.
+ </p>
+
+ <div id="counterPreview" class="upload-preview"></div>
+</div>
+
+</div>
+
+<!-- GPS -->
+<div class="section">
+ <h3>6. Localização e instalação</h3>
+
+ <label>Latitude do edifício</label>
+ <input id="latitude" readonly>
+
+ <label>Longitude do edifício</label>
+ <input id="longitude" readonly>
+
+ <button type="button" onclick="getGPS()">📍 Obter GPS</button>
+ <p id="gpsMessage"></p>
+</div>
+
+<div class="notice">
+ A data, hora e identificação do técnico serão associadas automaticamente na ligação à base de dados.
+</div>
+
+<div class="actions">
+ <button type="submit">Validar formulário</button>
+
+ <button type="button" class="logout"
+  onclick="closeInstallationForm()">Voltar</button>
+</div>
+
+</form>
+
+<div id="formMessage"></div>
+</div>
+
+<div id="panelMessage" class="notice" hidden></div>
+
+</div>
+</main>
+
+<footer>Centralidade KK5000 · PRO ÁGUA</footer>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -470,15 +479,20 @@ const supabaseClient=window.supabase.createClient(
 );
 
 let currentUser=null;
-
-// Ficheiros seleccionados
 let displayPhotoFile=null;
 let counterPhotoFile=null;
 
-// CONFIGURAÇÃO DO CARREGAMENTO
-function configurarUpload(inputId,zoneId,statusId,previewId,tipo){
+// MOSTRAR OU ESCONDER AS OPÇÕES
+function toggleOptions(id){
+ const options=document.getElementById(id);
+ options.hidden=!options.hidden;
+}
 
- const input=document.getElementById(inputId);
+// CONFIGURAR UPLOAD
+function configurarUpload(cameraId,galleryId,zoneId,statusId,previewId,tipo){
+
+ const camera=document.getElementById(cameraId);
+ const gallery=document.getElementById(galleryId);
  const zone=document.getElementById(zoneId);
  const status=document.getElementById(statusId);
  const preview=document.getElementById(previewId);
@@ -527,7 +541,11 @@ function configurarUpload(inputId,zoneId,statusId,previewId,tipo){
   }
  }
 
- input.addEventListener("change",function(){
+ camera.addEventListener("change",function(){
+  selecionar(this.files[0]);
+ });
+
+ gallery.addEventListener("change",function(){
   selecionar(this.files[0]);
  });
 
@@ -547,9 +565,10 @@ function configurarUpload(inputId,zoneId,statusId,previewId,tipo){
  });
 }
 
-// ACTIVAR AS DUAS CAIXAS
+// ACTIVAR AS DUAS ÁREAS
 configurarUpload(
- "displayUpload",
+ "displayCamera",
+ "displayGallery",
  "displayDropZone",
  "displayStatus",
  "displayPreview",
@@ -557,14 +576,15 @@ configurarUpload(
 );
 
 configurarUpload(
- "counterUpload",
+ "counterCamera",
+ "counterGallery",
  "counterDropZone",
  "counterStatus",
  "counterPreview",
  "contador"
 );
 
-// MENSAGENS DO SISTEMA
+// MENSAGENS
 function showMessage(message){
  const box=document.getElementById("panelMessage");
  box.textContent=message;
