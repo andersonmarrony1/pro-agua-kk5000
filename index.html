@@ -192,11 +192,12 @@ body:not(.authenticated) #loginCard button{background:linear-gradient(90deg,#087
 
  <section class="card hidden" id="meterListCard">
   <h3>Contadores cadastrados</h3>
-  <p class="muted">Lista geral dos contadores registados, incluindo os ativos e os substituídos.</p>
+  <p class="muted">Contadores atualmente instalados. Os contadores retirados ficam numa lista separada.</p>
   <input id="meterListSearch" type="search" placeholder="Pesquisar número, edifício, bloco ou porta..." oninput="filtrarListaContadores()">
   <button type="button" class="secondary" id="refreshMeterList" onclick="carregarListaContadores()">Atualizar lista</button>
   <div id="meterListStatus" class="muted">A carregar contadores...</div>
-  <div id="meterListResults"></div>
+  <h3>Contadores ativos</h3><div id="meterListResults"></div>
+  <hr><h3>Contadores substituídos</h3><div id="replacedMeterResults"></div>
  </section>
 
  <div class="card" id="replacementCard">
@@ -564,11 +565,13 @@ async function carregarListaContadores(){
  }catch(error){status.textContent="Não foi possível carregar os contadores: "+error.message;}
 }
 function filtrarListaContadores(){
- const target=$("meterListResults");if(!target)return;
+ const target=$("meterListResults"),replacedTarget=$("replacedMeterResults");if(!target||!replacedTarget)return;
  const termo=($("meterListSearch")?.value||"").trim().toLowerCase();
- const linhas=listaContadoresCache.filter(x=>[x.number,x.building,x.block,x.floor,x.door].join(" ").toLowerCase().includes(termo));
- if(!linhas.length){target.innerHTML='<p class="muted">Nenhum contador corresponde à pesquisa.</p>';return;}
- target.innerHTML=linhas.map(x=>'<div class="card" style="margin-top:12px;border-left:5px solid '+(x.removed?'#8a9aa5':'#15945b')+'"><strong>'+escaparHTML(x.number)+'</strong> — '+(x.removed?'<span style="color:#647785;font-weight:bold">SUBSTITUÍDO</span>':'<span style="color:#13834f;font-weight:bold">ATIVO</span>')+'<p><b>Apartamento:</b> Edifício '+escaparHTML(x.building)+', Bloco '+escaparHTML(x.block)+', Andar '+escaparHTML(x.floor)+', Porta '+escaparHTML(x.door)+'<br><b>Instalado:</b> '+escaparHTML(dataHora(x.installed))+'<br><b>Retirado:</b> '+escaparHTML(dataHora(x.removed))+'<br><b>Leitura inicial:</b> '+escaparHTML(String(x.initial??"—"))+ ' m³<br><b>Leitura final:</b> '+escaparHTML(String(x.final??"—"))+ ' m³</p></div>').join("");
+ const base=listaContadoresCache.filter(x=>[x.number,x.building,x.block,x.floor,x.door].join(" ").toLowerCase().includes(termo));
+ const ativos=base.filter(x=>!x.removed),substituidos=base.filter(x=>!!x.removed);
+ const card=x=>'<div class="card" style="margin-top:12px;border-left:5px solid '+(x.removed?'#8a9aa5':'#15945b')+'"><strong>'+escaparHTML(x.number)+'</strong><p><b>Apartamento:</b> Edifício '+escaparHTML(x.building)+', Bloco '+escaparHTML(x.block)+', Andar '+escaparHTML(x.floor)+', Porta '+escaparHTML(x.door)+'<br><b>Instalado:</b> '+escaparHTML(dataHora(x.installed))+'<br><b>Retirado:</b> '+escaparHTML(dataHora(x.removed))+'<br><b>Leitura inicial:</b> '+escaparHTML(String(x.initial??"—"))+ ' m³<br><b>Leitura final:</b> '+escaparHTML(String(x.final??"—"))+ ' m³</p></div>';
+ target.innerHTML=ativos.length?ativos.map(card).join(""):'<p class="muted">Não existem contadores ativos para esta pesquisa.</p>';
+ replacedTarget.innerHTML=substituidos.length?substituidos.map(card).join(""):'<p class="muted">Não existem contadores substituídos para esta pesquisa.</p>';
 }
 
 async function procurarContadorAtivo(){
