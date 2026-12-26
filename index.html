@@ -98,18 +98,18 @@ body:not(.authenticated) #loginCard button{background:linear-gradient(90deg,#087
   <button class="secondary" onclick="sair()">Terminar sessão</button>
  </div>
  <nav class="sector-nav" id="sectorNav" aria-label="Setores do sistema">
-  <button type="button" data-sector="dashboardCard" onclick="showSector('dashboardCard')">Painel de controlo</button>
-  <button type="button" data-sector="residentsCard" onclick="showSector('residentsCard')">Moradores</button>
-  <button type="button" data-sector="metersSector" onclick="showSector('metersSector')">Contadores</button>
+  <button type="button" data-sector="dashboardCard" onclick="showSector('dashboardCard')">Painel</button>
+  <button type="button" data-sector="meterForm" onclick="showSector('meterForm')">Nova instalação</button>
+  <button type="button" data-sector="replacementCard" onclick="showSector('replacementCard')">Substituir contador</button>
   <button type="button" data-sector="historyCard" onclick="showSector('historyCard')">Histórico</button>
   <button type="button" data-sector="reports" onclick="showSector('reports')">Relatórios</button>
+  <button type="button" data-sector="residentsCard" onclick="showSector('residentsCard')">Moradores</button>
   <button type="button" data-sector="techniciansCard" onclick="showSector('techniciansCard')">Técnicos</button>
   <button type="button" data-sector="adminCard" onclick="showSector('adminCard')">Administração</button>
  </nav>
 
  <section class="card hidden" id="dashboardCard">
   <h3>0. Painel de controlo</h3>
-  <div id="dashboardOverview">
   <p>Resumo geral da atividade do PRO ÁGUA KK5000.</p>
   <div class="dashboard-grid">
    <div class="dashboard-stat"><strong id="dashTotal">—</strong><span>Total de contadores registados</span></div>
@@ -125,9 +125,7 @@ body:not(.authenticated) #loginCard button{background:linear-gradient(90deg,#087
   <div id="technicianChart" class="monthly-chart" aria-label="Gráfico de instalações por técnico">A carregar...</div>
   <h3 style="margin-top:22px">Instalações por técnico</h3>
   <div id="dashboardTechnicians">A carregar...</div>
-  </div>
 
-  <div id="reportsPanel" class="hidden">
   <h3 id="reportHeading" style="margin-top:28px">Relatório de instalações</h3>
   <p class="muted">Escolha um período e, se desejar, um técnico. Os resultados são calculados com base na data de instalação.</p>
   <div class="grid">
@@ -148,7 +146,6 @@ body:not(.authenticated) #loginCard button{background:linear-gradient(90deg,#087
 
   <button type="button" class="secondary" id="refreshDashboard" onclick="carregarPainel()">Atualizar painel</button>
   <div id="dashboardStatus"></div>
-  </div>
  </section>
 
  <form id="meterForm">
@@ -288,27 +285,19 @@ const $=id=>document.getElementById(id);
 const BUCKET="pro-agua-fotos";
 
 function showSector(sector){
- const isReports=sector==="reports";
- const isMeters=sector==="metersSector";
- if((sector==="dashboardCard"||isReports)&&currentRole!=="admin"){
+ const openReports=sector==="reports";
+ const ids=["dashboardCard","meterForm","meterListCard","replacementCard","historyCard","residentsCard","techniciansCard","adminCard"];
+ if(openReports)sector="dashboardCard";
+ if(sector==="dashboardCard"&&currentRole!=="admin"){
   alert("O Painel e os Relatórios estão disponíveis apenas para o administrador.");return;
  }
- const visibleIds=isMeters?["meterForm","meterListCard","replacementCard"]:[sector];
- ["dashboardCard","meterForm","meterListCard","replacementCard","historyCard","residentsCard","techniciansCard","adminCard"].forEach(id=>{
-  const el=$(id);if(el)el.classList.toggle("hidden",!visibleIds.includes(id)&&!(isReports&&id==="dashboardCard"));
- });
- const overview=$("dashboardOverview"),reports=$("reportsPanel");
- if(overview)overview.classList.toggle("hidden",isReports);
- if(reports)reports.classList.toggle("hidden",!isReports);
- document.querySelectorAll(".sector-nav button").forEach(btn=>btn.classList.toggle("active",btn.dataset.sector===sector));
+ ids.forEach(id=>{const el=$(id);if(el)el.classList.toggle("hidden",!(id===sector||(sector==="meterForm"&&id==="meterListCard")));});
+ document.querySelectorAll(".sector-nav button").forEach(btn=>btn.classList.toggle("active",btn.dataset.sector===sector||(sector==="dashboardCard"&&btn.dataset.sector==="reports")));
  if(sector==="dashboardCard"&&currentRole==="admin")carregarPainel();
- if(isReports&&currentRole==="admin"){
-  carregarPainel();
-  setTimeout(()=>{const heading=$("reportHeading");if(heading)heading.scrollIntoView({behavior:"smooth",block:"start"});},80);
- }
- if(isMeters){carregarListaContadores();window.scrollTo({top:0,behavior:"smooth"});}
+ if(sector==="meterForm"||sector==="replacementCard")carregarListaContadores();
  if(sector==="residentsCard")carregarMoradores();
- if(!isReports)window.scrollTo({top:0,behavior:"smooth"});
+ if(openReports){const heading=$("reportHeading");if(heading)heading.scrollIntoView({behavior:"smooth",block:"start"});}
+ else window.scrollTo({top:0,behavior:"smooth"});
 }
 
 async function entrar(){
@@ -326,7 +315,7 @@ async function entrar(){
  $("userInfo").textContent="Utilizador: "+(profile.full_name||currentUser.email)+" | Perfil: "+currentRole;
  $("ownerBI").disabled=currentRole!=="admin";
  if(currentRole==="admin"){showSector("dashboardCard");}
- else {showSector("metersSector");}
+ else {showSector("meterForm");}
 }
 
 async function carregarPainel(){
