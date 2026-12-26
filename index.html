@@ -252,10 +252,13 @@ body:not(.authenticated) #loginCard button{background:linear-gradient(90deg,#087
   <div id="historyResults"></div>
  </div>
 
- <section class="card hidden sector-placeholder" id="residentsCard">
-  <h3>Moradores</h3>
-  <p>Área preparada para gestão de proprietários, inquilinos e dados dos apartamentos.</p>
-  <p><strong>Em preparação.</strong> Será ligada às tabelas existentes depois de validarmos os dados, sem alterar os registos atuais.</p>
+ <section class="card hidden" id="residentsCard">
+  <h3>Moradores e apartamentos</h3>
+  <p>Consulte os proprietários, inquilinos e o contador atualmente instalado em cada apartamento.</p>
+  <input id="residentSearch" type="search" placeholder="Pesquisar edifício, apartamento, nome ou número do contador..." oninput="filtrarMoradores()">
+  <button type="button" class="secondary" id="refreshResidents" onclick="carregarMoradores()">Atualizar moradores</button>
+  <div id="residentsStatus" class="info">Carregue em “Atualizar moradores” para consultar os registos.</div>
+  <div id="residentsResults"></div>
  </section>
  <section class="card hidden sector-placeholder" id="techniciansCard">
   <h3>Técnicos</h3>
@@ -290,6 +293,7 @@ function showSector(sector){
  document.querySelectorAll(".sector-nav button").forEach(btn=>btn.classList.toggle("active",btn.dataset.sector===sector||(sector==="dashboardCard"&&btn.dataset.sector==="reports")));
  if(sector==="dashboardCard"&&currentRole==="admin")carregarPainel();
  if(sector==="meterForm"||sector==="replacementCard")carregarListaContadores();
+ if(sector==="residentsCard")carregarMoradores();
  if(openReports){const heading=$("reportHeading");if(heading)heading.scrollIntoView({behavior:"smooth",block:"start"});}
  else window.scrollTo({top:0,behavior:"smooth"});
 }
@@ -638,6 +642,88 @@ async function executarSubstituicao(){
  finally{$("replaceButton").disabled=false;$("replaceButton").textContent="Confirmar substituição do contador";}
 }
 
+
+let moradoresCache=[];
+
+function classificarRelacao(relacao){
+ const r=String(relacao||"").toLowerCase();
+ if(r.includes("propriet")||r.includes("owner")||r.includes("senhorio"))return "proprietario";
+ if(r.includes("inquil")||r.includes("tenant"))return "inquilino";
+ return "outro";
+}
+
+async function carregarMoradores(){
+ const status=$("residentsStatus"),results=$("residentsResults"),button=$("refreshResidents");
+ if(!status||!results)return;
+ status.textContent="A consultar apartamentos e moradores...";results.innerHTML="";
+ if(button)button.disabled=true;
+ try{
+  const [apartmentsResult,relationsResult,installationsResult]=await Promise.all([
+   supabaseClient.from("apartments").select("id,building_id,block,floor,door,account_type").order("building_id").limit(1000),
+   supabaseClient.from("apartment_residents").select("apartment_id,resident_id,relationship,active,start_date,end_date").eq("active",true).limit(3000),
+   supabaseClient.from("installations").select("id,apartment_id,counter_id,installed_at,initial_reading,diameter_mm,parametrized").is("removed_at",null).order("installed_at",{ascending:false}).limit(1000)
+  ]);
+  if(apartmentsResult.error)throw apartmentsResult.error;
+  if(relationsResult.error)throw relationsResult.error;
+  if(installationsResult.error)throw installationsResult.error;
+  const apartments=apartmentsResult.data||[],relations=relationsResult.data||[],installations=installationsResult.data||[];
+  if(!apartments.length){moradoresCache=[];status.textContent="Ainda não existem apartamentos registados.";return;}
+  const buildingIds=[...new Set(apartments.map(x=>x.building_id).filter(Boolean))];
+  const residentIds=[...new Set(relations.map(x=>x.resident_id).filter(Boolean))];
+  const counterIds=[...new Set(installations.map(x=>x.counter_id).filter(Boolean))];
+  const [buildingsResult,residentsResult,countersResult]=await Promise.all([
+   buildingIds.length?supabaseClient.from("buildings").select("id,name").in("id",buildingIds):Promise.resolve({data:[],error:null}),
+   residentIds.length?supabaseClient.from("residents").select("id,full_name,client_number,phone").in("id",residentIds):Promise.resolve({data:[],error:null}),
+   counterIds.length?supabaseClient.from("water_counters").select("id,meter_number").in("id",counterIds):Promise.resolve({data:[],error:null})
+  ]);
+  if(buildingsResult.error)throw buildingsResult.error;
+  if(residentsResult.error)throw residentsResult.error;
+  if(countersResult.error)throw countersResult.error;
+  const buildingMap=Object.fromEntries((buildingsResult.data||[]).map(x=>[x.id,x.name]));
+  const residentMap=Object.fromEntries((residentsResult.data||[]).map(x=>[x.id,x]));
+  const counterMap=Object.fromEntries((countersResult.data||[]).map(x=>[x.id,x.meter_number]));
+  const activeMap={};
+  installations.forEach(x=>{if(!activeMap[x.apartment_id])activeMap[x.apartment_id]=x;});
+  const relationsMap={};
+  relations.forEach(x=>{(relationsMap[x.apartment_id]??=[]).push(x);});
+  moradoresCache=apartments.map(a=>{
+   const people=(relationsMap[a.id]||[]).map(link=>({
+    relation:classificarRelacao(link.relationship),relationLabel:String(link.relationship||"Outra relação"),
+    name:residentMap[link.resident_id]?.full_name||"Nome não disponível",
+    phone:residentMap[link.resident_id]?.phone||"—",
+    clientNumber:residentMap[link.resident_id]?.client_number||"—"
+   }));
+   const owner=people.find(x=>x.relation==="proprietario");
+   const tenants=people.filter(x=>x.relation==="inquilino");
+   const other=people.filter(x=>x.relation==="outro");
+   const meter=activeMap[a.id];
+   return {id:a.id,building:buildingMap[a.building_id]||"Edifício não identificado",block:a.block||"—",floor:a.floor||"—",door:a.door||"—",accountType:a.account_type||"—",owner,tenants,other,meterNumber:meter?(counterMap[meter.counter_id]||"Número não disponível"):"Sem contador ativo",installedAt:meter?.installed_at||null,initialReading:meter?.initial_reading,diameter:meter?.diameter_mm};
+  });
+  filtrarMoradores();
+  status.textContent="Foram consultados "+moradoresCache.length+" apartamento(s). Os dados apresentados são apenas de leitura.";
+ }catch(error){status.textContent="Não foi possível consultar moradores: "+error.message+". Nenhum registo foi alterado.";}
+ finally{if(button)button.disabled=false;}
+}
+
+function filtrarMoradores(){
+ const target=$("residentsResults");if(!target)return;
+ const term=($("residentSearch")?.value||"").trim().toLowerCase();
+ const rows=moradoresCache.filter(x=>[
+  x.building,x.block,x.floor,x.door,x.accountType,x.owner?.name,x.owner?.phone,x.owner?.clientNumber,
+  ...x.tenants.flatMap(t=>[t.name,t.phone]),x.meterNumber
+ ].join(" ").toLowerCase().includes(term));
+ if(!rows.length){target.innerHTML='<p class="info">'+(moradoresCache.length?'Não foram encontrados resultados para essa pesquisa.':'Ainda não existem dados para apresentar.')+'</p>';return;}
+ target.innerHTML=rows.map(x=>{
+  const location=escaparHTML(x.building)+', Bloco '+escaparHTML(x.block)+', Andar '+escaparHTML(x.floor)+', Porta '+escaparHTML(x.door);
+  let people='';
+  if(x.owner)people+='<p><b>Proprietário:</b> '+escaparHTML(x.owner.name)+'<br><b>Telefone:</b> '+escaparHTML(x.owner.phone)+'<br><b>Código de cliente EPAL:</b> '+escaparHTML(x.owner.clientNumber)+'</p>';
+  else people+='<p><b>Proprietário:</b> Não associado a este apartamento.</p>';
+  if(x.tenants.length)people+=x.tenants.map(t=>'<p><b>Inquilino:</b> '+escaparHTML(t.name)+'<br><b>Telefone:</b> '+escaparHTML(t.phone)+'</p>').join('');
+  else people+='<p><b>Inquilino:</b> Não registado.</p>';
+  if(x.other.length)people+='<p><b>Outras relações:</b> '+x.other.map(t=>escaparHTML(t.name)+' ('+escaparHTML(t.relationLabel)+')').join(', ')+'</p>';
+  return '<article class="card" style="border-left:5px solid #0879a8;margin-top:14px"><b>'+location+'</b><p><b>Tipo de conta:</b> '+escaparHTML(x.accountType)+'</p>'+people+'<hr><p><b>Contador instalado:</b> '+escaparHTML(x.meterNumber)+'<br><b>Estado:</b> '+(x.installedAt?'<span style="color:#13834f;font-weight:bold">ATIVO</span>':'Sem contador ativo')+(x.installedAt?'<br><b>Instalado:</b> '+escaparHTML(dataHora(x.installedAt))+'<br><b>Leitura inicial:</b> '+escaparHTML(String(x.initialReading??'—'))+' m³<br><b>Diâmetro:</b> '+escaparHTML(String(x.diameter??'—'))+' mm':'')+'</p></article>';
+ }).join('');
+}
 
 function dataHora(value){
  if(!value)return "—";
