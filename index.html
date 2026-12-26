@@ -574,13 +574,23 @@ async function carregarListaContadores(){
   status.textContent="Total encontrado: "+listaContadoresCache.length+" contador(es).";
  }catch(error){status.textContent="Não foi possível carregar os contadores: "+error.message;}
 }
+function compararLocalizacao(a,b){
+ const edificio=String(a.building||"").localeCompare(String(b.building||""),"pt-PT",{numeric:true,sensitivity:"base"});
+ if(edificio)return edificio;
+ const bloco=String(a.block||"").localeCompare(String(b.block||""),"pt-PT",{numeric:true,sensitivity:"base"});
+ if(bloco)return bloco;
+ const andarOrdem=v=>{const s=String(v||"").toUpperCase();if(s==="R/C"||s==="RC")return 0;const n=Number(s);return Number.isFinite(n)?n:999;};
+ const andar=andarOrdem(a.floor)-andarOrdem(b.floor);if(andar)return andar;
+ return (Number(a.door)||0)-(Number(b.door)||0);
+}
+
 function filtrarListaContadores(){
  const target=$("meterListResults"),replacedTarget=$("replacedMeterResults");if(!target||!replacedTarget)return;
  const termo=($("meterListSearch")?.value||"").trim().toLowerCase();
  const termoSub=($("replacedListSearch")?.value||"").trim().toLowerCase();
- const ativos=listaContadoresCache.filter(x=>!x.removed&&[x.number,x.building,x.block,x.floor,x.door].join(" ").toLowerCase().includes(termo));
- const substituidos=listaContadoresCache.filter(x=>!!x.removed&&[x.number,x.building,x.block,x.floor,x.door].join(" ").toLowerCase().includes(termoSub));
- const card=x=>'<div class="card" style="margin-top:12px;border-left:5px solid '+(x.removed?'#c62828':'#15945b')+'"><strong>'+escaparHTML(x.number)+'</strong><p><b>Estado:</b> <span style="color:'+(x.removed?'#c62828':'#15945b')+';font-weight:bold">'+(x.removed?'SUBSTITUÍDO':'ATIVO')+'</span><br><b>Apartamento:</b> Edifício '+escaparHTML(x.building)+', Bloco '+escaparHTML(x.block)+', Andar '+escaparHTML(x.floor)+', Porta '+escaparHTML(x.door)+'<br><b>Instalado:</b> '+escaparHTML(dataHora(x.installed))+'<br><b>Retirado:</b> '+escaparHTML(dataHora(x.removed))+'<br><b>Leitura inicial:</b> '+escaparHTML(String(x.initial??"—"))+ ' m³<br><b>Leitura final:</b> '+escaparHTML(String(x.final??"—"))+ ' m³</p></div>';
+ const ativos=listaContadoresCache.filter(x=>!x.removed&&[x.number,x.building,x.block,x.floor,x.door].join(" ").toLowerCase().includes(termo)).sort(compararLocalizacao);
+ const substituidos=listaContadoresCache.filter(x=>!!x.removed&&[x.number,x.building,x.block,x.floor,x.door].join(" ").toLowerCase().includes(termoSub)).sort(compararLocalizacao);
+ const card=x=>'<div class="card" style="margin-top:12px;border-left:5px solid '+(x.removed?'#c62828':'#15945b')+'"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><strong>'+escaparHTML(x.number)+'</strong><span style="background:#e8f3fa;color:#075985;padding:6px 12px;border-radius:18px;font-weight:bold">BLOCO '+escaparHTML(x.block)+'</span></div><p><b>Estado:</b> <span style="color:'+(x.removed?'#c62828':'#15945b')+';font-weight:bold">'+(x.removed?'SUBSTITUÍDO':'ATIVO')+'</span><br><b>Apartamento:</b> Edifício '+escaparHTML(x.building)+', Andar '+escaparHTML(x.floor)+', Porta '+escaparHTML(x.door)+'<br><b>Instalado:</b> '+escaparHTML(dataHora(x.installed))+'<br><b>Retirado:</b> '+escaparHTML(dataHora(x.removed))+'<br><b>Leitura inicial:</b> '+escaparHTML(String(x.initial??"—"))+ ' m³<br><b>Leitura final:</b> '+escaparHTML(String(x.final??"—"))+ ' m³</p></div>';
  target.innerHTML=ativos.length?ativos.map(card).join(""):'<p class="muted">Não existem contadores ativos para esta pesquisa.</p>';
  replacedTarget.innerHTML=substituidos.length?substituidos.map(card).join(""):'<p class="muted">Não existem contadores substituídos para esta pesquisa.</p>';
 }
@@ -713,7 +723,7 @@ function filtrarMoradores(){
  const rows=moradoresCache.filter(x=>[
   x.building,x.block,x.floor,x.door,x.accountType,x.owner?.name,x.owner?.phone,x.owner?.clientNumber,
   ...x.tenants.flatMap(t=>[t.name,t.phone]),x.meterNumber
- ].join(" ").toLowerCase().includes(term));
+ ].join(" ").toLowerCase().includes(term)).sort(compararLocalizacao);
  if(!rows.length){target.innerHTML='<p class="info">'+(moradoresCache.length?'Não foram encontrados resultados para essa pesquisa.':'Ainda não existem dados para apresentar.')+'</p>';return;}
  target.innerHTML=rows.map(x=>{
   const location=escaparHTML(x.building)+', Bloco '+escaparHTML(x.block)+', Andar '+escaparHTML(x.floor)+', Porta '+escaparHTML(x.door);
@@ -724,7 +734,7 @@ function filtrarMoradores(){
   if(x.tenants.length)tenantBlock+=x.tenants.map(t=>'<p><b>Nome:</b> '+escaparHTML(t.name)+'<br><b>Telefone:</b> '+escaparHTML(t.phone)+'</p>').join('');
   else tenantBlock+='<p>Não registado.</p>';
   if(x.other.length)tenantBlock+='<p><b>Outras relações:</b> '+x.other.map(t=>escaparHTML(t.name)+' ('+escaparHTML(t.relationLabel)+')').join(', ')+'</p>';
-  return '<article class="card" style="border-left:5px solid #0879a8;margin-top:14px">'+ownerBlock+'<hr>'+tenantBlock+'<hr><h4>3. Localização e tipo de conta</h4><p>'+location+'<br><b>Tipo de conta:</b> '+escaparHTML(x.accountType)+'</p><hr><h4>4. Contador instalado</h4><p><b>Número:</b> '+escaparHTML(x.meterNumber)+'<br><b>Estado:</b> '+(x.installedAt?'<span style="color:#13834f;font-weight:bold">ATIVO</span>':'Sem contador ativo')+(x.installedAt?'<br><b>Instalado:</b> '+escaparHTML(dataHora(x.installedAt))+'<br><b>Leitura inicial:</b> '+escaparHTML(String(x.initialReading??'—'))+' m³<br><b>Diâmetro:</b> '+escaparHTML(String(x.diameter??'—'))+' mm':'')+'</p></article>';
+  return '<article class="card" style="border-left:5px solid #0879a8;margin-top:14px"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h3 style="margin:0">Edifício '+escaparHTML(x.building)+'</h3><span style="background:#e8f3fa;color:#075985;padding:7px 14px;border-radius:18px;font-weight:bold">BLOCO '+escaparHTML(x.block)+'</span></div><hr>'+ownerBlock+'<hr>'+tenantBlock+'<hr><h4>3. Localização e tipo de conta</h4><p>'+location+'<br><b>Tipo de conta:</b> '+escaparHTML(x.accountType)+'</p><hr><h4>4. Contador instalado</h4><p><b>Número:</b> '+escaparHTML(x.meterNumber)+'<br><b>Estado:</b> '+(x.installedAt?'<span style="color:#13834f;font-weight:bold">ATIVO</span>':'Sem contador ativo')+(x.installedAt?'<br><b>Instalado:</b> '+escaparHTML(dataHora(x.installedAt))+'<br><b>Leitura inicial:</b> '+escaparHTML(String(x.initialReading??'—'))+' m³<br><b>Diâmetro:</b> '+escaparHTML(String(x.diameter??'—'))+' mm':'')+'</p></article>';
  }).join('');
 }
 
