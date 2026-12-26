@@ -168,11 +168,13 @@ body:not(.authenticated) #loginCard button{background:linear-gradient(90deg,#087
     <div><label>Andar *</label><select id="floor" required><option value="">Escolher</option><option>R/C</option><option>1</option><option>2</option><option>3</option><option>4</option></select></div>
     <div><label>Porta *</label><input id="door" type="number" min="1" required></div>
    </div>
-   <label>Tipo de conta</label><select id="accountType"><option value="residencial">Residencial</option><option value="comercial">Comercial</option></select>
    <button type="button" class="secondary" onclick="capturarGPS()">Obter localização GPS</button>
    <div id="gpsStatus">Localização ainda não capturada.</div>
   </div>
-  <div class="card"><h3>4. Dados do contador</h3>
+  <div class="card"><h3>4. Tipo de conta</h3>
+   <label for="accountType">Tipo de conta *</label><select id="accountType" required><option value="residencial">Residencial</option><option value="comercial">Comercial</option></select>
+  </div>
+  <div class="card"><h3>5. Dados do contador instalado</h3>
    <label>Número do contador *</label><input id="meterNumber" required>
    <div class="grid">
     <div><label>Diâmetro (mm)</label><input id="diameter" type="number" step="any"></div>
@@ -180,7 +182,7 @@ body:not(.authenticated) #loginCard button{background:linear-gradient(90deg,#087
    </div>
    <label>Contador parametrizado?</label><select id="parametrized"><option value="false">Não</option><option value="true">Sim</option></select>
   </div>
-  <div class="card"><h3>5. Fotografias</h3>
+  <div class="card"><h3>6. Fotografias</h3>
    <label>Fotografia do mostrador</label><input id="displayPhoto" class="photoOption" type="file" accept="image/*" capture="environment">
    <img id="displayPreview" class="photoPreview hidden">
    <label>Fotografia do contador instalado</label><input id="counterPhoto" class="photoOption" type="file" accept="image/*" capture="environment">
@@ -715,13 +717,14 @@ function filtrarMoradores(){
  if(!rows.length){target.innerHTML='<p class="info">'+(moradoresCache.length?'Não foram encontrados resultados para essa pesquisa.':'Ainda não existem dados para apresentar.')+'</p>';return;}
  target.innerHTML=rows.map(x=>{
   const location=escaparHTML(x.building)+', Bloco '+escaparHTML(x.block)+', Andar '+escaparHTML(x.floor)+', Porta '+escaparHTML(x.door);
-  let people='';
-  if(x.owner)people+='<p><b>Proprietário:</b> '+escaparHTML(x.owner.name)+'<br><b>Telefone:</b> '+escaparHTML(x.owner.phone)+'<br><b>Código de cliente EPAL:</b> '+escaparHTML(x.owner.clientNumber)+'</p>';
-  else people+='<p><b>Proprietário:</b> Não associado a este apartamento.</p>';
-  if(x.tenants.length)people+=x.tenants.map(t=>'<p><b>Inquilino:</b> '+escaparHTML(t.name)+'<br><b>Telefone:</b> '+escaparHTML(t.phone)+'</p>').join('');
-  else people+='<p><b>Inquilino:</b> Não registado.</p>';
-  if(x.other.length)people+='<p><b>Outras relações:</b> '+x.other.map(t=>escaparHTML(t.name)+' ('+escaparHTML(t.relationLabel)+')').join(', ')+'</p>';
-  return '<article class="card" style="border-left:5px solid #0879a8;margin-top:14px"><b>'+location+'</b><p><b>Tipo de conta:</b> '+escaparHTML(x.accountType)+'</p>'+people+'<hr><p><b>Contador instalado:</b> '+escaparHTML(x.meterNumber)+'<br><b>Estado:</b> '+(x.installedAt?'<span style="color:#13834f;font-weight:bold">ATIVO</span>':'Sem contador ativo')+(x.installedAt?'<br><b>Instalado:</b> '+escaparHTML(dataHora(x.installedAt))+'<br><b>Leitura inicial:</b> '+escaparHTML(String(x.initialReading??'—'))+' m³<br><b>Diâmetro:</b> '+escaparHTML(String(x.diameter??'—'))+' mm':'')+'</p></article>';
+  let ownerBlock='<h4>1. Dados do proprietário</h4>';
+  if(x.owner)ownerBlock+='<p><b>Nome:</b> '+escaparHTML(x.owner.name)+'<br><b>Telefone:</b> '+escaparHTML(x.owner.phone)+'<br><b>Código de cliente EPAL:</b> '+escaparHTML(x.owner.clientNumber)+'</p>';
+  else ownerBlock+='<p>Não associado a este apartamento.</p>';
+  let tenantBlock='<h4>2. Dados do inquilino</h4>';
+  if(x.tenants.length)tenantBlock+=x.tenants.map(t=>'<p><b>Nome:</b> '+escaparHTML(t.name)+'<br><b>Telefone:</b> '+escaparHTML(t.phone)+'</p>').join('');
+  else tenantBlock+='<p>Não registado.</p>';
+  if(x.other.length)tenantBlock+='<p><b>Outras relações:</b> '+x.other.map(t=>escaparHTML(t.name)+' ('+escaparHTML(t.relationLabel)+')').join(', ')+'</p>';
+  return '<article class="card" style="border-left:5px solid #0879a8;margin-top:14px">'+ownerBlock+'<hr>'+tenantBlock+'<hr><h4>3. Localização e tipo de conta</h4><p>'+location+'<br><b>Tipo de conta:</b> '+escaparHTML(x.accountType)+'</p><hr><h4>4. Contador instalado</h4><p><b>Número:</b> '+escaparHTML(x.meterNumber)+'<br><b>Estado:</b> '+(x.installedAt?'<span style="color:#13834f;font-weight:bold">ATIVO</span>':'Sem contador ativo')+(x.installedAt?'<br><b>Instalado:</b> '+escaparHTML(dataHora(x.installedAt))+'<br><b>Leitura inicial:</b> '+escaparHTML(String(x.initialReading??'—'))+' m³<br><b>Diâmetro:</b> '+escaparHTML(String(x.diameter??'—'))+' mm':'')+'</p></article>';
  }).join('');
 }
 
