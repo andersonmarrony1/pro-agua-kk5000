@@ -67,8 +67,6 @@ body:not(.authenticated) #loginCard button{background:linear-gradient(90deg,#087
 .sector-nav button{margin:0;padding:12px 8px;font-size:14px}
 .sector-nav button.active{background:#063653;outline:2px solid #36a9cf}
 .sector-placeholder{border-left:5px solid #0879a8}
-.admin-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.admin-stat{background:#edf7fb;border:1px solid #d6e8f0;border-radius:10px;padding:14px}.admin-stat strong{display:block;font-size:23px;color:#075477}.small-note{font-size:13px;color:#526777}
-@media(max-width:600px){.admin-grid{grid-template-columns:1fr}}
 @media(max-width:650px){.sector-nav{grid-template-columns:repeat(2,minmax(0,1fr))}.sector-nav button{font-size:13px;padding:11px 6px}}
 </style>
 </head>
@@ -100,18 +98,18 @@ body:not(.authenticated) #loginCard button{background:linear-gradient(90deg,#087
   <button class="secondary" onclick="sair()">Terminar sessão</button>
  </div>
  <nav class="sector-nav" id="sectorNav" aria-label="Setores do sistema">
-  <button type="button" data-sector="dashboardCard" onclick="showSector('dashboardCard')">Painel de controlo</button>
-  <button type="button" data-sector="residentsCard" onclick="showSector('residentsCard')">Moradores</button>
-  <button type="button" data-sector="metersSector" onclick="showSector('metersSector')">Contadores</button>
+  <button type="button" data-sector="dashboardCard" onclick="showSector('dashboardCard')">Painel</button>
+  <button type="button" data-sector="meterForm" onclick="showSector('meterForm')">Nova instalação</button>
+  <button type="button" data-sector="replacementCard" onclick="showSector('replacementCard')">Substituir contador</button>
   <button type="button" data-sector="historyCard" onclick="showSector('historyCard')">Histórico</button>
   <button type="button" data-sector="reports" onclick="showSector('reports')">Relatórios</button>
+  <button type="button" data-sector="residentsCard" onclick="showSector('residentsCard')">Moradores</button>
   <button type="button" data-sector="techniciansCard" onclick="showSector('techniciansCard')">Técnicos</button>
   <button type="button" data-sector="adminCard" onclick="showSector('adminCard')">Administração</button>
  </nav>
 
  <section class="card hidden" id="dashboardCard">
   <h3>0. Painel de controlo</h3>
-  <div id="dashboardOverview">
   <p>Resumo geral da atividade do PRO ÁGUA KK5000.</p>
   <div class="dashboard-grid">
    <div class="dashboard-stat"><strong id="dashTotal">—</strong><span>Total de contadores registados</span></div>
@@ -127,9 +125,7 @@ body:not(.authenticated) #loginCard button{background:linear-gradient(90deg,#087
   <div id="technicianChart" class="monthly-chart" aria-label="Gráfico de instalações por técnico">A carregar...</div>
   <h3 style="margin-top:22px">Instalações por técnico</h3>
   <div id="dashboardTechnicians">A carregar...</div>
-  </div>
 
-  <div id="reportsPanel" class="hidden">
   <h3 id="reportHeading" style="margin-top:28px">Relatório de instalações</h3>
   <p class="muted">Escolha um período e, se desejar, um técnico. Os resultados são calculados com base na data de instalação.</p>
   <div class="grid">
@@ -150,7 +146,6 @@ body:not(.authenticated) #loginCard button{background:linear-gradient(90deg,#087
 
   <button type="button" class="secondary" id="refreshDashboard" onclick="carregarPainel()">Atualizar painel</button>
   <div id="dashboardStatus"></div>
-  </div>
  </section>
 
  <form id="meterForm">
@@ -268,21 +263,14 @@ body:not(.authenticated) #loginCard button{background:linear-gradient(90deg,#087
   <div id="residentsResults"></div>
  </section>
  <section class="card hidden sector-placeholder" id="techniciansCard">
-  <h3>Gestão de técnicos</h3>
-  <p>Lista de utilizadores registados no sistema e respetiva atividade de instalação.</p>
-  <button type="button" class="secondary" id="refreshTechnicians" onclick="carregarTecnicos()">Atualizar lista de técnicos</button>
-  <div id="techniciansStatus" class="info">Carregue para consultar os técnicos.</div>
-  <div id="techniciansResults"></div>
+  <h3>Técnicos</h3>
+  <p>Área preparada para gestão de utilizadores técnicos e respetivas permissões.</p>
+  <p><strong>Em preparação.</strong> A gestão de contas e permissões ainda não foi ativada nesta página.</p>
  </section>
  <section class="card hidden sector-placeholder" id="adminCard">
-  <h3>Administração do sistema</h3>
-  <p>Resumo de utilizadores, apartamentos e contadores registados no PRO ÁGUA KK5000.</p>
-  <button type="button" class="secondary" id="refreshAdmin" onclick="carregarAdministracao()">Atualizar administração</button>
-  <div id="adminStatus" class="info">Aguardando consulta.</div>
-  <div id="adminOverview" class="admin-grid"></div>
-  <h4>Regras de acesso</h4>
-  <ul><li><b>Administrador:</b> acesso ao painel, relatórios, BI do proprietário e áreas administrativas.</li><li><b>Técnico:</b> acesso operacional às instalações e aos contadores, sem acesso ao BI do proprietário.</li></ul>
-  <div class="warning"><b>Segurança:</b> criar, bloquear ou eliminar contas deve ser feito por uma operação protegida no servidor/Supabase Auth. Esta página não guarda chaves secretas nem altera permissões diretamente.</div>
+  <h3>Administração</h3>
+  <p>Área reservada às configurações e à gestão geral do PRO ÁGUA KK5000.</p>
+  <p><strong>Em preparação.</strong> Nenhuma configuração da base de dados será alterada por esta secção.</p>
  </section>
 </section>
 </main>
@@ -297,29 +285,19 @@ const $=id=>document.getElementById(id);
 const BUCKET="pro-agua-fotos";
 
 function showSector(sector){
- const isReports=sector==="reports";
- const isMeters=sector==="metersSector";
- if((sector==="dashboardCard"||isReports||sector==="techniciansCard"||sector==="adminCard")&&currentRole!=="admin"){
-  alert("Esta área está disponível apenas para o administrador.");return;
+ const openReports=sector==="reports";
+ const ids=["dashboardCard","meterForm","meterListCard","replacementCard","historyCard","residentsCard","techniciansCard","adminCard"];
+ if(openReports)sector="dashboardCard";
+ if(sector==="dashboardCard"&&currentRole!=="admin"){
+  alert("O Painel e os Relatórios estão disponíveis apenas para o administrador.");return;
  }
- const visibleIds=isMeters?["meterForm","meterListCard","replacementCard"]:[sector];
- ["dashboardCard","meterForm","meterListCard","replacementCard","historyCard","residentsCard","techniciansCard","adminCard"].forEach(id=>{
-  const el=$(id);if(el)el.classList.toggle("hidden",!visibleIds.includes(id)&&!(isReports&&id==="dashboardCard"));
- });
- const overview=$("dashboardOverview"),reports=$("reportsPanel");
- if(overview)overview.classList.toggle("hidden",isReports);
- if(reports)reports.classList.toggle("hidden",!isReports);
- document.querySelectorAll(".sector-nav button").forEach(btn=>btn.classList.toggle("active",btn.dataset.sector===sector));
+ ids.forEach(id=>{const el=$(id);if(el)el.classList.toggle("hidden",!(id===sector||(sector==="meterForm"&&id==="meterListCard")));});
+ document.querySelectorAll(".sector-nav button").forEach(btn=>btn.classList.toggle("active",btn.dataset.sector===sector||(sector==="dashboardCard"&&btn.dataset.sector==="reports")));
  if(sector==="dashboardCard"&&currentRole==="admin")carregarPainel();
- if(isReports&&currentRole==="admin"){
-  carregarPainel();
-  setTimeout(()=>{const heading=$("reportHeading");if(heading)heading.scrollIntoView({behavior:"smooth",block:"start"});},80);
- }
- if(isMeters){carregarListaContadores();window.scrollTo({top:0,behavior:"smooth"});}
+ if(sector==="meterForm"||sector==="replacementCard")carregarListaContadores();
  if(sector==="residentsCard")carregarMoradores();
- if(sector==="techniciansCard")carregarTecnicos();
- if(sector==="adminCard")carregarAdministracao();
- if(!isReports)window.scrollTo({top:0,behavior:"smooth"});
+ if(openReports){const heading=$("reportHeading");if(heading)heading.scrollIntoView({behavior:"smooth",block:"start"});}
+ else window.scrollTo({top:0,behavior:"smooth"});
 }
 
 async function entrar(){
@@ -334,55 +312,10 @@ async function entrar(){
  currentRole=profile.role;
  if(!["admin","technician"].includes(currentRole)){$("loginStatus").textContent="Utilizador sem autorização.";await supabaseClient.auth.signOut();return;}
  document.body.classList.add("authenticated");$("loginCard").classList.add("hidden");$("app").classList.remove("hidden");
- document.querySelectorAll('[data-sector="dashboardCard"],[data-sector="reports"],[data-sector="techniciansCard"],[data-sector="adminCard"]').forEach(btn=>btn.classList.toggle("hidden",currentRole!=="admin"));
  $("userInfo").textContent="Utilizador: "+(profile.full_name||currentUser.email)+" | Perfil: "+currentRole;
  $("ownerBI").disabled=currentRole!=="admin";
  if(currentRole==="admin"){showSector("dashboardCard");}
- else {showSector("metersSector");}
-}
-
-
-async function carregarTecnicos(){
- if(currentRole!=="admin")return;
- const button=$("refreshTechnicians");if(button)button.disabled=true;
- $("techniciansStatus").textContent="A consultar utilizadores...";
- try{
-  const [profilesResult,installsResult]=await Promise.all([
-   supabaseClient.from("profiles").select("id,full_name,role").order("full_name",{ascending:true}),
-   supabaseClient.from("installations").select("technician_id")
-  ]);
-  if(profilesResult.error)throw profilesResult.error;
-  if(installsResult.error)throw installsResult.error;
-  const counts={};(installsResult.data||[]).forEach(x=>{if(x.technician_id)counts[x.technician_id]=(counts[x.technician_id]||0)+1;});
-  const profiles=profilesResult.data||[];
-  if(!profiles.length){$("techniciansResults").innerHTML='<p class="info">Não existem perfis visíveis para apresentar.</p>';}
-  else{
-   $("techniciansResults").innerHTML='<div style="overflow-x:auto"><table class="dashboard-table"><thead><tr><th>Nome</th><th>Perfil</th><th>Instalações</th></tr></thead><tbody>'+profiles.map(x=>'<tr><td>'+escaparHTML(x.full_name||"Sem nome")+(x.id===currentUser.id?' <b>(sessão atual)</b>':'')+'</td><td>'+escaparHTML(x.role||"—")+'</td><td>'+String(counts[x.id]||0)+'</td></tr>').join('')+'</tbody></table></div>';
-  }
-  $("techniciansStatus").textContent="Foram encontrados "+profiles.length+" perfil(is). A lista é apenas de consulta.";
- }catch(error){$("techniciansStatus").textContent="Não foi possível consultar os técnicos: "+error.message;$("techniciansResults").innerHTML='<p class="warning">Verifique as permissões de leitura da tabela profiles.</p>';}
- finally{if(button)button.disabled=false;}
-}
-
-async function carregarAdministracao(){
- if(currentRole!=="admin")return;
- const button=$("refreshAdmin");if(button)button.disabled=true;
- $("adminStatus").textContent="A consultar os indicadores do sistema...";
- try{
-  const results=await Promise.all([
-   supabaseClient.from("profiles").select("id",{count:"exact",head:true}),
-   supabaseClient.from("profiles").select("id",{count:"exact",head:true}).eq("role","technician"),
-   supabaseClient.from("profiles").select("id",{count:"exact",head:true}).eq("role","admin"),
-   supabaseClient.from("apartments").select("id",{count:"exact",head:true}),
-   supabaseClient.from("installations").select("id",{count:"exact",head:true}),
-   supabaseClient.from("installations").select("id",{count:"exact",head:true}).is("removed_at",null)
-  ]);
-  for(const r of results)if(r.error)throw r.error;
-  const labels=["Utilizadores","Técnicos","Administradores","Apartamentos","Total de contadores","Contadores ativos"];
-  $("adminOverview").innerHTML=results.map((r,i)=>'<div class="admin-stat"><strong>'+String(r.count??0)+'</strong><span>'+labels[i]+'</span></div>').join('');
-  $("adminStatus").textContent="Indicadores atualizados com sucesso.";
- }catch(error){$("adminStatus").textContent="Não foi possível consultar a administração: "+error.message;$("adminOverview").innerHTML='<p class="warning">Verifique as permissões de leitura das tabelas profiles, apartments e installations.</p>';}
- finally{if(button)button.disabled=false;}
+ else {showSector("meterForm");}
 }
 
 async function carregarPainel(){
