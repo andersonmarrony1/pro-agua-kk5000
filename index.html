@@ -39,6 +39,8 @@ body:not(.authenticated) main{max-width:460px;margin:20px auto}
 body:not(.authenticated) #loginCard{background:rgba(255,255,255,.94);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.6);padding:28px;border-radius:20px;box-shadow:0 15px 45px #001b2d55}
 body:not(.authenticated) #loginCard button{background:linear-gradient(90deg,#0879a8,#05a5bd);padding:15px}
 .login-footer{text-align:center;font-size:12px;color:#607b8d;margin-top:18px}
+.create-account-line{display:flex;justify-content:center;align-items:center;gap:6px;margin-top:15px;font-size:13px;color:#607b8d}
+body:not(.authenticated) #loginCard .create-account-link{width:auto;margin:0;padding:4px 2px;background:transparent!important;color:#0879a8!important;font-size:13px;font-weight:700;text-decoration:underline}
 .epal{text-align:center;font-weight:bold;color:#0879a8;font-size:19px;letter-spacing:3px;margin-top:15px}
 
 .dashboard-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
@@ -90,19 +92,26 @@ body:not(.authenticated) #loginCard button{background:linear-gradient(90deg,#087
  <label>Palavra-passe</label>
  <input id="password" type="password" placeholder="Introduza a palavra-passe" required>
  <button id="loginButton" onclick="entrar()">Entrar no sistema</button>
- <div class="divider"></div>
- <h3>Registo de novo técnico</h3>
- <p class="small-note">O acesso só será ativado depois da aprovação do administrador.</p>
- <label>Nome completo</label>
- <input id="newTechName" type="text" autocomplete="name" placeholder="Nome completo do técnico">
- <label>Telefone</label>
- <input id="newTechPhone" type="tel" autocomplete="tel" placeholder="Telefone do técnico">
- <label>Email</label>
- <input id="newTechEmail" type="email" autocomplete="email" placeholder="Email do técnico">
- <label>Palavra-passe</label>
- <input id="newTechPassword" type="password" autocomplete="new-password" placeholder="Mínimo de 6 caracteres">
- <button type="button" class="secondary" id="registerTechButton" onclick="registarTecnico()">Solicitar registo como técnico</button>
- <div id="loginStatus"></div>
+ <div class="create-account-line">
+  <span>Ainda não tem conta?</span>
+  <button type="button" class="create-account-link" id="showRegisterButton" onclick="mostrarRegistoTecnico(true)">Criar conta</button>
+ </div>
+ <div id="techRegisterForm" class="hidden">
+  <div class="divider"></div>
+  <h3>Registo de novo técnico</h3>
+  <p class="small-note">O acesso só será ativado depois da aprovação do administrador.</p>
+  <label>Nome completo</label>
+  <input id="newTechName" type="text" autocomplete="name" placeholder="Nome completo do técnico">
+  <label>Telefone</label>
+  <input id="newTechPhone" type="tel" autocomplete="tel" placeholder="Telefone do técnico">
+  <label>Email</label>
+  <input id="newTechEmail" type="email" autocomplete="email" placeholder="Email do técnico">
+  <label>Palavra-passe</label>
+  <input id="newTechPassword" type="password" autocomplete="new-password" placeholder="Mínimo de 6 caracteres">
+  <button type="button" id="registerTechButton" onclick="registarTecnico()">Solicitar registo como técnico</button>
+  <button type="button" class="secondary" onclick="mostrarRegistoTecnico(false)">Voltar ao acesso</button>
+ </div>
+ <div id="loginStatus" role="status" aria-live="polite"></div>
  <div class="epal">EPAL</div>
  <div class="login-footer">Água bem gerida, vida melhor!<br>PRO ÁGUA KK5000</div>
 </section>
@@ -359,6 +368,21 @@ async function entrar(){
  else {showSector("metersSector");}
 }
 
+
+function mostrarRegistoTecnico(mostrar){
+ const form=$("techRegisterForm");
+ const link=$("showRegisterButton");
+ if(!form)return;
+ form.classList.toggle("hidden",!mostrar);
+ if(link)link.classList.toggle("hidden",mostrar);
+ if(mostrar){
+  const campo=$("newTechName");
+  if(campo)campo.focus();
+ }else{
+  const status=$("loginStatus");
+  if(status)status.textContent="";
+ }
+}
 
 async function registarTecnico(){
  const nome=$("newTechName").value.trim();
