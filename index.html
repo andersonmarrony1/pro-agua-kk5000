@@ -87,14 +87,19 @@ body:not(.authenticated) #loginCard .create-account-link{width:auto;margin:0;pad
 <section id="loginCard" class="card">
  <div class="login-title"><h2>Acesso ao sistema</h2></div>
  <p class="login-subtitle">Bem-vindo ao sistema de gestão de água</p>
- <label>Email</label>
- <input id="email" type="email" placeholder="Introduza o seu email" required>
- <label>Palavra-passe</label>
- <input id="password" type="password" placeholder="Introduza a palavra-passe" required>
- <button id="loginButton" onclick="entrar()">Entrar no sistema</button>
- <div class="create-account-line">
-  <span>Ainda não tem conta?</span>
-  <button type="button" class="create-account-link" id="showRegisterButton" onclick="mostrarRegistoTecnico(true)">Criar conta</button>
+ <div id="loginFields">
+  <label>Email</label>
+  <input id="email" type="email" autocomplete="username" placeholder="Introduza o seu email" required>
+  <label>Palavra-passe</label>
+  <input id="password" type="password" autocomplete="current-password" placeholder="Introduza a palavra-passe" required>
+  <button id="loginButton" onclick="entrar()">Entrar no sistema</button>
+  <div style="text-align:center;margin-top:12px">
+   <button type="button" class="create-account-link" id="forgotPasswordButton" onclick="mostrarRecuperacao(true)">Esqueceu-se da palavra-passe?</button>
+  </div>
+  <div class="create-account-line">
+   <span>Ainda não tem conta?</span>
+   <button type="button" class="create-account-link" id="showRegisterButton" onclick="mostrarRegistoTecnico(true)">Criar conta</button>
+  </div>
  </div>
  <div id="techRegisterForm" class="hidden">
   <div class="divider"></div>
@@ -110,6 +115,25 @@ body:not(.authenticated) #loginCard .create-account-link{width:auto;margin:0;pad
   <input id="newTechPassword" type="password" autocomplete="new-password" placeholder="Mínimo de 6 caracteres">
   <button type="button" id="registerTechButton" onclick="registarTecnico()">Solicitar registo como técnico</button>
   <button type="button" class="secondary" onclick="mostrarRegistoTecnico(false)">Voltar ao acesso</button>
+ </div>
+ <div id="recoveryPanel" class="hidden">
+  <div class="divider"></div>
+  <h3>Recuperar palavra-passe</h3>
+  <p class="small-note">Introduza o email da sua conta. Enviaremos um link para definir uma nova palavra-passe.</p>
+  <label>Email</label>
+  <input id="recoveryEmail" type="email" autocomplete="email" placeholder="O email da sua conta">
+  <button type="button" id="sendRecoveryButton" onclick="solicitarRecuperacao()">Enviar link de recuperação</button>
+  <button type="button" class="secondary" onclick="mostrarRecuperacao(false)">Voltar ao acesso</button>
+ </div>
+ <div id="newPasswordPanel" class="hidden">
+  <div class="divider"></div>
+  <h3>Definir nova palavra-passe</h3>
+  <p class="small-note">Escolha uma nova palavra-passe com pelo menos 6 caracteres.</p>
+  <label>Nova palavra-passe</label>
+  <input id="newPassword" type="password" autocomplete="new-password" placeholder="Nova palavra-passe">
+  <label>Confirmar palavra-passe</label>
+  <input id="confirmNewPassword" type="password" autocomplete="new-password" placeholder="Repita a nova palavra-passe">
+  <button type="button" id="saveNewPasswordButton" onclick="guardarNovaPalavraPasse()">Guardar nova palavra-passe</button>
  </div>
  <div id="loginStatus" role="status" aria-live="polite"></div>
  <div class="epal">EPAL</div>
@@ -344,6 +368,19 @@ body:not(.authenticated) #loginCard .create-account-link{width:auto;margin:0;pad
 const SUPABASE_URL="https://wmxcarpomajelazcstqo.supabase.co";
 const SUPABASE_KEY="sb_publishable_RU44PF1Edg_ld-pVHfFXBQ_fnvq2tld";
 const supabaseClient=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const SITE_URL="https://andersonmarrony1.github.io/pro-agua-kk5000/";
+let recoveryMode=false;
+supabaseClient.auth.onAuthStateChange((event,session)=>{
+ if(event==="PASSWORD_RECOVERY"){
+  recoveryMode=true;
+  const fields=$("loginFields"),register=$("techRegisterForm"),recovery=$("recoveryPanel"),newPanel=$("newPasswordPanel");
+  if(fields)fields.classList.add("hidden");
+  if(register)register.classList.add("hidden");
+  if(recovery)recovery.classList.add("hidden");
+  if(newPanel)newPanel.classList.remove("hidden");
+  $("loginStatus").textContent="Defina a sua nova palavra-passe para voltar a aceder ao sistema.";
+ }
+});
 let currentUser=null,currentRole=null,currentProfile=null,latitude=null,longitude=null;
 let dadosRelatorio=[],nomesRelatorio={};
 let selectedApartmentId=null,selectedOldInstallationId=null;
@@ -399,7 +436,64 @@ async function carregarPainelTecnico(){
  }
 }
 
+
+function mostrarRecuperacao(mostrar){
+ const panel=$("recoveryPanel"),fields=$("loginFields"),register=$("techRegisterForm");
+ if(!panel||!fields)return;
+ panel.classList.toggle("hidden",!mostrar);
+ fields.classList.toggle("hidden",mostrar);
+ if(register)register.classList.add("hidden");
+ $("loginStatus").textContent="";
+ if(mostrar){
+  const email=$("email").value.trim();
+  $("recoveryEmail").value=email;
+  $("recoveryEmail").focus();
+ }else{
+  $("loginFields").classList.remove("hidden");
+ }
+}
+
+async function solicitarRecuperacao(){
+ const email=$("recoveryEmail").value.trim();
+ const button=$("sendRecoveryButton");
+ if(!email){$("loginStatus").textContent="Introduza o email da sua conta.";return;}
+ button.disabled=true;
+ $("loginStatus").textContent="A enviar o link de recuperação...";
+ try{
+  const {error}=await supabaseClient.auth.resetPasswordForEmail(email,{redirectTo:SITE_URL});
+  if(error)throw error;
+  $("loginStatus").textContent="Se existir uma conta associada a este email, receberá uma mensagem com o link de recuperação. Verifique também a pasta de spam.";
+ }catch(error){
+  $("loginStatus").textContent="Não foi possível enviar o email: "+error.message;
+ }finally{button.disabled=false;}
+}
+
+async function guardarNovaPalavraPasse(){
+ const password=$("newPassword").value;
+ const confirm=$("confirmNewPassword").value;
+ const button=$("saveNewPasswordButton");
+ if(password.length<6){$("loginStatus").textContent="A palavra-passe deve ter pelo menos 6 caracteres.";return;}
+ if(password!==confirm){$("loginStatus").textContent="As palavras-passe não coincidem.";return;}
+ button.disabled=true;
+ $("loginStatus").textContent="A guardar a nova palavra-passe...";
+ try{
+  const {error}=await supabaseClient.auth.updateUser({password});
+  if(error)throw error;
+  await supabaseClient.auth.signOut();
+  recoveryMode=false;
+  $("newPassword").value="";$("confirmNewPassword").value="";
+  $("newPasswordPanel").classList.add("hidden");
+  $("recoveryPanel").classList.add("hidden");
+  $("loginFields").classList.remove("hidden");
+  $("password").value="";
+  $("loginStatus").textContent="Palavra-passe alterada com sucesso. Entre agora com a nova palavra-passe.";
+ }catch(error){
+  $("loginStatus").textContent="Não foi possível alterar a palavra-passe: "+error.message;
+ }finally{button.disabled=false;}
+}
+
 async function entrar(){
+ if(recoveryMode){$("loginStatus").textContent="Conclua primeiro a alteração da palavra-passe.";return;}
  const email=$("email").value.trim(),password=$("password").value;
  $("loginStatus").textContent="A entrar...";$("loginButton").disabled=true;
  const {data,error}=await supabaseClient.auth.signInWithPassword({email,password});
