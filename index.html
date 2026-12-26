@@ -550,25 +550,33 @@ async function carregarListaContadores(){
  status.textContent="A carregar contadores registados...";results.innerHTML="";
  try{
   const {data:instalacoes,error}=await supabaseClient.from("installations")
-   .select("id,apartment_id,counter_id,installed_at,removed_at,initial_reading,final_reading")
+   .select("id,apartment_id,counter_id,installed_at,removed_at,initial_reading,final_reading,diameter_mm,parametrized")
    .order("installed_at",{ascending:false}).limit(500);
   if(error)throw error;
   if(!instalacoes||instalacoes.length===0){listaContadoresCache=[];status.textContent="Ainda não existem contadores cadastrados.";return;}
   const apartmentIds=[...new Set(instalacoes.map(x=>x.apartment_id).filter(Boolean))];
   const counterIds=[...new Set(instalacoes.map(x=>x.counter_id).filter(Boolean))];
   let apartamentos=[],contadores=[];
-  if(apartmentIds.length){const r=await supabaseClient.from("apartments").select("id,building_id,block,floor,door").in("id",apartmentIds);if(r.error)throw r.error;apartamentos=r.data||[];}
+  if(apartmentIds.length){const r=await supabaseClient.from("apartments").select("id,building_id,block,floor,door,account_type").in("id",apartmentIds);if(r.error)throw r.error;apartamentos=r.data||[];}
   if(counterIds.length){const r=await supabaseClient.from("water_counters").select("id,meter_number").in("id",counterIds);if(r.error)throw r.error;contadores=r.data||[];}
   const buildingIds=[...new Set(apartamentos.map(x=>x.building_id).filter(Boolean))];
   let edificios=[];
   if(buildingIds.length){const r=await supabaseClient.from("buildings").select("id,name").in("id",buildingIds);if(r.error)throw r.error;edificios=r.data||[];}
+  const relationResult=apartmentIds.length?await supabaseClient.from("apartment_residents").select("apartment_id,resident_id,relationship,active").in("apartment_id",apartmentIds).eq("active",true):{data:[],error:null};
+  if(relationResult.error)throw relationResult.error;
+  const residentIds=[...new Set((relationResult.data||[]).map(x=>x.resident_id).filter(Boolean))];
+  const residentResult=residentIds.length?await supabaseClient.from("residents").select("id,full_name,client_number,phone").in("id",residentIds):{data:[],error:null};
+  if(residentResult.error)throw residentResult.error;
   const aptMap=Object.fromEntries(apartamentos.map(x=>[x.id,x]));
   const counterMap=Object.fromEntries(contadores.map(x=>[x.id,x.meter_number]));
   const buildingMap=Object.fromEntries(edificios.map(x=>[x.id,x.name]));
-  listaContadoresCache=instalacoes.map(x=>{const a=aptMap[x.apartment_id]||{};return {
-   number:counterMap[x.counter_id]||"Número indisponível",building:buildingMap[a.building_id]||"—",
+  const residentMap=Object.fromEntries((residentResult.data||[]).map(x=>[x.id,x]));
+  const peopleMap={};
+  (relationResult.data||[]).forEach(link=>{const person=residentMap[link.resident_id];if(!person)return;(peopleMap[link.apartment_id]??=[]).push({...person,relationship:String(link.relationship||"").toLowerCase()});});
+  listaContadoresCache=instalacoes.map(x=>{const a=aptMap[x.apartment_id]||{};const people=peopleMap[x.apartment_id]||[];const owner=people.find(p=>p.relationship.includes("propriet")||p.relationship.includes("owner")||p.relationship.includes("senhorio"));const tenants=people.filter(p=>p.relationship.includes("inquil")||p.relationship.includes("tenant"));return {
+   number:counterMap[x.counter_id]||"Número indisponível",building:buildingMap[a.building_id]||"—",accountType:a.account_type||"—",
    block:a.block||"—",floor:a.floor||"—",door:a.door||"—",installed:x.installed_at,
-   removed:x.removed_at,initial:x.initial_reading,final:x.final_reading
+   removed:x.removed_at,initial:x.initial_reading,final:x.final_reading,diameter:x.diameter_mm,owner,tenants
   };});
   filtrarListaContadores();
   status.textContent="Total encontrado: "+listaContadoresCache.length+" contador(es).";
@@ -590,7 +598,12 @@ function filtrarListaContadores(){
  const termoSub=($("replacedListSearch")?.value||"").trim().toLowerCase();
  const ativos=listaContadoresCache.filter(x=>!x.removed&&[x.number,x.building,x.block,x.floor,x.door].join(" ").toLowerCase().includes(termo)).sort(compararLocalizacao);
  const substituidos=listaContadoresCache.filter(x=>!!x.removed&&[x.number,x.building,x.block,x.floor,x.door].join(" ").toLowerCase().includes(termoSub)).sort(compararLocalizacao);
- const card=x=>'<div class="card" style="margin-top:12px;border-left:5px solid '+(x.removed?'#c62828':'#15945b')+'"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><strong>'+escaparHTML(x.number)+'</strong><span style="background:#e8f3fa;color:#075985;padding:6px 12px;border-radius:18px;font-weight:bold">BLOCO '+escaparHTML(x.block)+'</span></div><p><b>Estado:</b> <span style="color:'+(x.removed?'#c62828':'#15945b')+';font-weight:bold">'+(x.removed?'SUBSTITUÍDO':'ATIVO')+'</span><br><b>Apartamento:</b> Edifício '+escaparHTML(x.building)+', Andar '+escaparHTML(x.floor)+', Porta '+escaparHTML(x.door)+'<br><b>Instalado:</b> '+escaparHTML(dataHora(x.installed))+'<br><b>Retirado:</b> '+escaparHTML(dataHora(x.removed))+'<br><b>Leitura inicial:</b> '+escaparHTML(String(x.initial??"—"))+ ' m³<br><b>Leitura final:</b> '+escaparHTML(String(x.final??"—"))+ ' m³</p></div>';
+ const card=x=>{
+  const owner=x.owner?'<p><b>Nome:</b> '+escaparHTML(x.owner.full_name)+'<br><b>Telefone:</b> '+escaparHTML(x.owner.phone||'—')+'<br><b>Código de cliente EPAL:</b> '+escaparHTML(x.owner.client_number||'—')+'</p>':'<p>Proprietário não associado.</p>';
+  const tenant=x.tenants?.length?x.tenants.map(t=>'<p><b>Nome:</b> '+escaparHTML(t.full_name)+'<br><b>Telefone:</b> '+escaparHTML(t.phone||'—')+'</p>').join(''):'<p>Não registado.</p>';
+  const loc='Edifício '+escaparHTML(x.building)+', Bloco '+escaparHTML(x.block)+', Andar '+escaparHTML(x.floor)+', Porta '+escaparHTML(x.door);
+  return '<article class="card" style="margin-top:14px;border-left:5px solid '+(x.removed?'#c62828':'#15945b')+'"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h3 style="margin:0">Edifício '+escaparHTML(x.building)+'</h3><span style="background:#e8f3fa;color:#075985;padding:7px 14px;border-radius:18px;font-weight:bold">BLOCO '+escaparHTML(x.block)+'</span></div><hr><h4>1. Dados do proprietário</h4>'+owner+'<hr><h4>2. Dados do inquilino</h4>'+tenant+'<hr><h4>3. Localização e tipo de conta</h4><p>'+loc+'<br><b>Tipo de conta:</b> '+escaparHTML(x.accountType||'—')+'</p><hr><h4>4. Contador instalado</h4><p><b>Número:</b> '+escaparHTML(x.number)+'<br><b>Estado:</b> <span style="color:'+(x.removed?'#c62828':'#15945b')+';font-weight:bold">'+(x.removed?'SUBSTITUÍDO':'ATIVO')+'</span><br><b>Instalado:</b> '+escaparHTML(dataHora(x.installed))+(x.removed?'<br><b>Retirado:</b> '+escaparHTML(dataHora(x.removed)):'')+'<br><b>Leitura inicial:</b> '+escaparHTML(String(x.initial??'—'))+' m³'+(x.removed?'<br><b>Leitura final:</b> '+escaparHTML(String(x.final??'—'))+' m³':'')+'<br><b>Diâmetro:</b> '+escaparHTML(String(x.diameter??'—'))+' mm</p></article>';
+ };
  target.innerHTML=ativos.length?ativos.map(card).join(""):'<p class="muted">Não existem contadores ativos para esta pesquisa.</p>';
  replacedTarget.innerHTML=substituidos.length?substituidos.map(card).join(""):'<p class="muted">Não existem contadores substituídos para esta pesquisa.</p>';
 }
