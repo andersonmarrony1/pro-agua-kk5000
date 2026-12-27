@@ -19,6 +19,7 @@ input,select{background:white;color:#17334a}
 button{background:#0879a8;color:white;border:0;font-weight:bold;margin-top:12px;cursor:pointer}
 button:disabled{opacity:.6}
 .secondary{background:#526777}
+.edit-installation-button{background:#075985;max-width:260px;margin-top:14px}
 .danger{background:#a83232}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 .grid>div{min-width:0}
@@ -889,7 +890,7 @@ async function carregarListaContadores(){
  status.textContent="A carregar contadores registados...";results.innerHTML="";
  try{
   const {data:instalacoes,error}=await supabaseClient.from("installations")
-   .select("id,apartment_id,counter_id,installed_at,removed_at,initial_reading,final_reading,diameter_mm,parametrized")
+   .select("id,apartment_id,counter_id,technician_id,installed_at,removed_at,initial_reading,final_reading,diameter_mm,parametrized")
    .order("installed_at",{ascending:false}).limit(500);
   if(error)throw error;
   if(!instalacoes||instalacoes.length===0){listaContadoresCache=[];status.textContent="Ainda não existem contadores cadastrados.";return;}
@@ -913,6 +914,7 @@ async function carregarListaContadores(){
   const peopleMap={};
   (relationResult.data||[]).forEach(link=>{const person=residentMap[link.resident_id];if(!person)return;(peopleMap[link.apartment_id]??=[]).push({...person,relationship:String(link.relationship||"").toLowerCase()});});
   listaContadoresCache=instalacoes.map(x=>{const a=aptMap[x.apartment_id]||{};const people=peopleMap[x.apartment_id]||[];const owner=people.find(p=>p.relationship.includes("propriet")||p.relationship.includes("owner")||p.relationship.includes("senhorio"));const tenants=people.filter(p=>p.relationship.includes("inquil")||p.relationship.includes("tenant"));return {
+   id:x.id,apartmentId:x.apartment_id,counterId:x.counter_id,technicianId:x.technician_id,
    number:counterMap[x.counter_id]||"Número indisponível",building:buildingMap[a.building_id]||"—",accountType:a.account_type||"—",
    block:a.block||"—",floor:a.floor||"—",door:a.door||"—",installed:x.installed_at,
    removed:x.removed_at,initial:x.initial_reading,final:x.final_reading,diameter:x.diameter_mm,owner,tenants
@@ -941,10 +943,57 @@ function filtrarListaContadores(){
   const owner=x.owner?'<p><b>Nome:</b> '+escaparHTML(x.owner.full_name)+'<br><b>Telefone:</b> '+escaparHTML(x.owner.phone||'—')+'<br><b>Código de cliente EPAL:</b> '+escaparHTML(x.owner.client_number||'—')+'</p>':'<p>Proprietário não associado.</p>';
   const tenant=x.tenants?.length?x.tenants.map(t=>'<p><b>Nome:</b> '+escaparHTML(t.full_name)+'<br><b>Telefone:</b> '+escaparHTML(t.phone||'—')+'</p>').join(''):'<p>Não registado.</p>';
   const loc='Edifício '+escaparHTML(x.building)+', Bloco '+escaparHTML(x.block)+', Andar '+escaparHTML(x.floor)+', Porta '+escaparHTML(x.door);
-  return '<article class="card" style="margin-top:14px;border-left:5px solid '+(x.removed?'#c62828':'#15945b')+'"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h3 style="margin:0">Edifício '+escaparHTML(x.building)+'</h3><span style="background:#e8f3fa;color:#075985;padding:7px 14px;border-radius:18px;font-weight:bold">BLOCO '+escaparHTML(x.block)+'</span></div><hr><h4>1. Dados do proprietário</h4>'+owner+'<hr><h4>2. Dados do inquilino</h4>'+tenant+'<hr><h4>3. Localização e tipo de conta</h4><p>'+loc+'<br><b>Tipo de conta:</b> '+escaparHTML(x.accountType||'—')+'</p><hr><h4>4. Contador instalado</h4><p><b>Número:</b> '+escaparHTML(x.number)+'<br><b>Estado:</b> <span style="color:'+(x.removed?'#c62828':'#15945b')+';font-weight:bold">'+(x.removed?'SUBSTITUÍDO':'ATIVO')+'</span><br><b>Instalado:</b> '+escaparHTML(dataHora(x.installed))+(x.removed?'<br><b>Retirado:</b> '+escaparHTML(dataHora(x.removed)):'')+'<br><b>Leitura inicial:</b> '+escaparHTML(String(x.initial??'—'))+' m³'+(x.removed?'<br><b>Leitura final:</b> '+escaparHTML(String(x.final??'—'))+' m³':'')+'<br><b>Diâmetro:</b> '+escaparHTML(String(x.diameter??'—'))+' mm</p></article>';
+  const podeEditar=!x.removed&&(currentRole==="admin"||(currentRole==="technician"&&x.technicianId===currentUser?.id));
+  const botaoEditar=podeEditar?'<button type="button" class="edit-installation-button" onclick="editarInstalacao(\''+escaparHTML(x.id)+'\')">Editar instalação</button>':'';
+  return '<article class="card" style="margin-top:14px;border-left:5px solid '+(x.removed?'#c62828':'#15945b')+'"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h3 style="margin:0">Edifício '+escaparHTML(x.building)+'</h3><span style="background:#e8f3fa;color:#075985;padding:7px 14px;border-radius:18px;font-weight:bold">BLOCO '+escaparHTML(x.block)+'</span></div><hr><h4>1. Dados do proprietário</h4>'+owner+'<hr><h4>2. Dados do inquilino</h4>'+tenant+'<hr><h4>3. Localização e tipo de conta</h4><p>'+loc+'<br><b>Tipo de conta:</b> '+escaparHTML(x.accountType||'—')+'</p><hr><h4>4. Contador instalado</h4><p><b>Número:</b> '+escaparHTML(x.number)+'<br><b>Estado:</b> <span style="color:'+(x.removed?'#c62828':'#15945b')+';font-weight:bold">'+(x.removed?'SUBSTITUÍDO':'ATIVO')+'</span><br><b>Instalado:</b> '+escaparHTML(dataHora(x.installed))+(x.removed?'<br><b>Retirado:</b> '+escaparHTML(dataHora(x.removed)):'')+'<br><b>Leitura inicial:</b> '+escaparHTML(String(x.initial??'—'))+' m³'+(x.removed?'<br><b>Leitura final:</b> '+escaparHTML(String(x.final??'—'))+' m³':'')+'<br><b>Diâmetro:</b> '+escaparHTML(String(x.diameter??'—'))+' mm</p>'+botaoEditar+'</article>';
  };
  target.innerHTML=ativos.length?ativos.map(card).join(""):'<p class="muted">Não existem contadores ativos para esta pesquisa.</p>';
  replacedTarget.innerHTML=substituidos.length?substituidos.map(card).join(""):'<p class="muted">Não existem contadores substituídos para esta pesquisa.</p>';
+}
+
+async function editarInstalacao(id){
+ const x=listaContadoresCache.find(item=>item.id===id);
+ if(!x||x.removed){alert("Só é possível editar instalações ativas.");return;}
+ if(!currentUser||!(currentRole==="admin"||(currentRole==="technician"&&x.technicianId===currentUser.id))){
+  alert("Não tem autorização para editar esta instalação.");return;
+ }
+ if(!x.owner){alert("Não foi encontrado o proprietário ativo desta instalação.");return;}
+ const nome=prompt("Nome completo do proprietário:",x.owner.full_name||"");if(nome===null)return;
+ const telefone=prompt("Telefone do proprietário:",x.owner.phone||"");if(telefone===null)return;
+ const codigo=prompt("Código de cliente EPAL:",x.owner.client_number||"");if(codigo===null)return;
+ const bloco=prompt("Bloco (uma letra de A a Z):",x.block||"");if(bloco===null)return;
+ const andar=prompt("Andar:",x.floor||"");if(andar===null)return;
+ const porta=prompt("Porta:",x.door||"");if(porta===null)return;
+ const tipo=prompt("Tipo de conta (residencial ou comercial):",String(x.accountType||"").toLowerCase());if(tipo===null)return;
+ const numero=prompt("Número do contador:",x.number||"");if(numero===null)return;
+ const diametro=prompt("Diâmetro do contador (mm):",String(x.diameter??""));if(diametro===null)return;
+ const leitura=prompt("Leitura inicial (m³):",String(x.initial??0));if(leitura===null)return;
+ const parametrizado=confirm("O contador está parametrizado?\n\nOK = Sim\nCancelar = Não");
+ const blocoFinal=bloco.trim().toUpperCase(),tipoFinal=tipo.trim().toLowerCase();
+ if(!nome.trim()||!codigo.trim()||!numero.trim()){alert("O nome do proprietário, o código EPAL e o número do contador são obrigatórios.");return;}
+ if(!/^[A-Z]$/.test(blocoFinal)){alert("O bloco deve ser uma única letra de A a Z.");return;}
+ if(!andar.trim()||!porta.trim()){alert("O andar e a porta são obrigatórios.");return;}
+ if(!["residencial","comercial"].includes(tipoFinal)){alert("O tipo de conta deve ser residencial ou comercial.");return;}
+ const d=Number(diametro),r=Number(leitura);
+ if(!Number.isFinite(d)||d<=0||!Number.isFinite(r)||r<0){alert("O diâmetro deve ser maior que zero e a leitura inicial não pode ser negativa.");return;}
+ if(!confirm("Confirma a atualização dos dados desta instalação?"))return;
+ try{
+  const {data,error}=await supabaseClient.rpc("editar_instalacao",{
+   p_installation_id:id,
+   p_data:{
+    owner:{full_name:nome.trim(),phone:telefone.trim(),client_number:codigo.trim()},
+    apartment:{block:blocoFinal,floor:andar.trim(),door:porta.trim(),account_type:tipoFinal},
+    counter:{meter_number:numero.trim(),diameter_mm:d,initial_reading:r,parametrized:parametrizado}
+   }
+  });
+  if(error)throw error;
+  if(!data||data.success!==true)throw new Error(data?.message||"O servidor não confirmou a atualização.");
+  alert("Instalação atualizada com sucesso. A alteração ficou registada no histórico.");
+  await carregarListaContadores();
+ }catch(error){
+  console.error("Erro ao editar instalação:",error);
+  alert("Não foi possível editar a instalação: "+(error.message||"Erro desconhecido"));
+ }
 }
 
 async function procurarContadorAtivo(){
