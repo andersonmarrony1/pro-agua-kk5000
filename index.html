@@ -635,7 +635,7 @@ async function carregarPainel(){
    supabaseClient.from("installations").select("id",{count:"exact",head:true}).is("removed_at",null),
    supabaseClient.from("installations").select("id",{count:"exact",head:true}).not("removed_at","is",null),
    supabaseClient.from("apartments").select("id",{count:"exact",head:true}),
-   supabaseClient.from("installations").select("technician_id,installed_at")
+   supabaseClient.from("installations").select("id,apartment_id,counter_id,technician_id,installed_at,parametrized")
   ]);
   for(const result of [total,active,replaced,apartments,rows])if(result.error)throw result.error;
   $("dashTotal").textContent=total.count??0;
@@ -676,33 +676,6 @@ async function carregarPainel(){
   }
   const names=Object.fromEntries(profiles.map(p=>[p.id,p.full_name||"Técnico sem nome"]));
   dadosRelatorio=rows.data||[];
-// Completa os dados da folha de relatório sem incluir dados de inquilinos.
-  const apartmentIds=[...new Set(dadosRelatorio.map(r=>r.apartment_id).filter(Boolean))];
-  const counterIds=[...new Set(dadosRelatorio.map(r=>r.counter_id).filter(Boolean))];
-  const [aptResult,counterResult]=await Promise.all([
-   apartmentIds.length?supabaseClient.from("apartments").select("id,building_id,block,floor,door").in("id",apartmentIds):Promise.resolve({data:[],error:null}),
-   counterIds.length?supabaseClient.from("water_counters").select("id,meter_number").in("id",counterIds):Promise.resolve({data:[],error:null})
-  ]);
-  if(aptResult.error)throw aptResult.error;
-  if(counterResult.error)throw counterResult.error;
-  const aptRows=aptResult.data||[], counterRows=counterResult.data||[];
-  const buildingIds=[...new Set(aptRows.map(a=>a.building_id).filter(Boolean))];
-  const [buildingResult,relationResult]=await Promise.all([
-   buildingIds.length?supabaseClient.from("buildings").select("id,name").in("id",buildingIds):Promise.resolve({data:[],error:null}),
-   apartmentIds.length?supabaseClient.from("apartment_residents").select("apartment_id,resident_id,relationship,active").in("apartment_id",apartmentIds).eq("active",true):Promise.resolve({data:[],error:null})
-  ]);
-  if(buildingResult.error)throw buildingResult.error;
-  if(relationResult.error)throw relationResult.error;
-  const residentIds=[...new Set((relationResult.data||[]).map(x=>x.resident_id).filter(Boolean))];
-  const residentResult=residentIds.length?await supabaseClient.from("residents").select("id,full_name").in("id",residentIds):{data:[],error:null};
-  if(residentResult.error)throw residentResult.error;
-  const aptMap=Object.fromEntries(aptRows.map(x=>[x.id,x]));
-  const counterMap=Object.fromEntries(counterRows.map(x=>[x.id,x.meter_number]));
-  const buildingMap=Object.fromEntries((buildingResult.data||[]).map(x=>[x.id,x.name]));
-  const residentMap=Object.fromEntries((residentResult.data||[]).map(x=>[x.id,x.full_name]));
-  const ownerMap={};
-  (relationResult.data||[]).forEach(link=>{const rel=String(link.relationship||"").toLowerCase();if(rel.includes("propriet")||rel.includes("owner")||rel.includes("senhorio")){ownerMap[link.apartment_id]=residentMap[link.resident_id]||"Não identificado";}});
-  dadosRelatorio.forEach(row=>{const a=aptMap[row.apartment_id]||{};row.owner_name=ownerMap[row.apartment_id]||"Não identificado";row.meter_number=counterMap[row.counter_id]||"Não identificado";row.building=buildingMap[a.building_id]||"—";row.block=a.block||"—";row.floor=a.floor||"—";row.door=a.door||"—";});
   nomesRelatorio={...names};
   const technicianSelect=$("reportTechnician");
   if(technicianSelect){
@@ -788,7 +761,7 @@ function limparRelatorio(){
  $("reportTechnician").value="";
  filtrarRelatorio();
 }
-function exportarRelatorioCSV(){
+async function exportarRelatorioCSV(){
  const inicio=$("reportStart").value;
  const fim=$("reportEnd").value;
  const tecnico=$("reportTechnician").value;
@@ -797,15 +770,46 @@ function exportarRelatorioCSV(){
   const dia=String(row.installed_at).slice(0,10);
   return (!inicio||dia>=inicio)&&(!fim||dia<=fim)&&(!tecnico||(row.technician_id||"")===tecnico);
  });
- const linhas=[["Nome do proprietário","Contador instalado","Edifício","Bloco","Andar","Porta"]];
- filtrados.forEach(row=>linhas.push([row.owner_name||"Não identificado",row.meter_number||"Não identificado",row.building||"—",row.block||"—",row.floor||"—",row.door||"—"]));
- const csv="\uFEFF"+linhas.map(l=>l.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(";" )).join("\r\n");
- const blob=new Blob([csv],{type:"text/csv;charset=utf-8;"});
- const url=URL.createObjectURL(blob);
- const a=document.createElement("a");
- a.href=url;
- a.download="folha-relatorio-pro-agua-kk5000.csv";
- document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
+ if(!filtrados.length){alert("Não existem instalações para exportar com os filtros escolhidos.");return;}
+ try{
+  const apartmentIds=[...new Set(filtrados.map(x=>x.apartment_id).filter(Boolean))];
+  const counterIds=[...new Set(filtrados.map(x=>x.counter_id).filter(Boolean))];
+  const [apartmentsResult,relationsResult,countersResult]=await Promise.all([
+   supabaseClient.from("apartments").select("id,building_id,block,floor,door").in("id",apartmentIds),
+   supabaseClient.from("apartment_residents").select("apartment_id,resident_id,relationship,active").in("apartment_id",apartmentIds).eq("active",true),
+   counterIds.length?supabaseClient.from("water_counters").select("id,meter_number").in("id",counterIds):Promise.resolve({data:[],error:null})
+  ]);
+  for(const result of [apartmentsResult,relationsResult,countersResult])if(result.error)throw result.error;
+  const apartments=apartmentsResult.data||[],relations=relationsResult.data||[];
+  const residentIds=[...new Set(relations.map(x=>x.resident_id).filter(Boolean))];
+  const buildingIds=[...new Set(apartments.map(x=>x.building_id).filter(Boolean))];
+  const [residentsResult,buildingsResult]=await Promise.all([
+   residentIds.length?supabaseClient.from("residents").select("id,full_name,client_number").in("id",residentIds):Promise.resolve({data:[],error:null}),
+   buildingIds.length?supabaseClient.from("buildings").select("id,name").in("id",buildingIds):Promise.resolve({data:[],error:null})
+  ]);
+  for(const result of [residentsResult,buildingsResult])if(result.error)throw result.error;
+  const apartmentMap=Object.fromEntries(apartments.map(x=>[x.id,x]));
+  const counterMap=Object.fromEntries((countersResult.data||[]).map(x=>[x.id,x.meter_number]));
+  const residentMap=Object.fromEntries((residentsResult.data||[]).map(x=>[x.id,x]));
+  const buildingMap=Object.fromEntries((buildingsResult.data||[]).map(x=>[x.id,x.name]));
+  const ownerMap={};
+  relations.forEach(link=>{
+   const rel=String(link.relationship||"").toLowerCase();
+   if(rel.includes("propriet")||rel.includes("owner")||rel.includes("senhorio"))ownerMap[link.apartment_id]=residentMap[link.resident_id]||{};
+  });
+  const linhas=[["Código de cliente EPAL","Nome do proprietário","Número do contador","Edifício","Bloco","Andar","Porta","Data de instalação","Contador parametrizado"]];
+  filtrados.forEach(row=>{
+   const apt=apartmentMap[row.apartment_id]||{};
+   const owner=ownerMap[row.apartment_id]||{};
+   const data=row.installed_at?new Intl.DateTimeFormat("pt-PT").format(new Date(row.installed_at)):"";
+   linhas.push([owner.client_number||"",owner.full_name||"",counterMap[row.counter_id]||"",buildingMap[apt.building_id]||"",apt.block||"",apt.floor||"",apt.door||"",data,row.parametrized?"Sim":"Não"]);
+  });
+  const csv="\uFEFF"+linhas.map(l=>l.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(";")).join("\r\n");
+  const blob=new Blob([csv],{type:"text/csv;charset=utf-8;"});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement("a");a.href=url;a.download="relatorio-pro-agua-kk5000.csv";
+  document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
+ }catch(error){alert("Não foi possível exportar o relatório: "+error.message);}
 }
 
 async function sair(){await supabaseClient.auth.signOut();location.reload();}
