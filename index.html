@@ -152,6 +152,7 @@ body:not(.authenticated) #loginCard .create-account-link{width:auto;margin:0;pad
   <button type="button" data-admin-only data-sector="metersSector" onclick="showSector('metersSector')">Novo cadastro</button>
   <button type="button" data-admin-only data-sector="replacementCard" onclick="showSector('replacementCard')">Substituições</button>
   <button type="button" data-admin-only data-sector="historyCard" onclick="showSector('historyCard')">Histórico</button>
+  <button type="button" data-admin-only data-sector="editHistoryCard" onclick="showSector('editHistoryCard')">Histórico de edições</button>
   <button type="button" data-admin-only data-sector="reports" onclick="showSector('reports')">Relatórios</button>
   <button type="button" data-admin-only data-sector="techniciansCard" onclick="showSector('techniciansCard')">Técnicos</button>
   <button type="button" data-admin-only data-sector="adminCard" onclick="showSector('adminCard')">Administração</button>
@@ -337,6 +338,14 @@ body:not(.authenticated) #loginCard .create-account-link{width:auto;margin:0;pad
   <div id="historyResults"></div>
  </div>
 
+ <section class="card hidden" id="editHistoryCard">
+  <h3>Histórico de edições</h3>
+  <p>Registo das alterações feitas às instalações, com identificação do utilizador, data e comparação dos dados antes e depois.</p>
+  <button type="button" class="secondary" id="refreshEditHistory" onclick="carregarHistoricoEdicoes()">Atualizar histórico</button>
+  <div id="editHistoryStatus" class="info">A carregar histórico de edições...</div>
+  <div id="editHistoryResults"></div>
+ </section>
+
  <section class="card hidden" id="residentsCard">
   <h3>Moradores e apartamentos</h3>
   <p>Consulte os proprietários, inquilinos e o contador atualmente instalado em cada apartamento.</p>
@@ -393,14 +402,14 @@ function showSector(sector){
  const isMeters=sector==="metersSector";
  const isNewInstallation=sector==="newInstallation";
  const isMyMeters=sector==="myMeters";
- const isAdminOnly=["dashboardCard","reports","residentsCard","metersSector","techniciansCard","adminCard"].includes(sector);
+ const isAdminOnly=["dashboardCard","reports","residentsCard","metersSector","techniciansCard","adminCard","editHistoryCard"].includes(sector);
  const isTechOnly=["technicianHome","newInstallation","myMeters","technicianProfileCard"].includes(sector);
  if(isAdminOnly&&currentRole!=="admin"){alert("Esta área está disponível apenas para o administrador.");return;}
  if(isTechOnly&&currentRole!=="technician"){alert("Esta área está disponível apenas para técnicos.");return;}
  if(sector==="replacementCard"&&!['admin','technician'].includes(currentRole)){alert("Acesso não autorizado.");return;}
  const visibleIds=isMeters?["meterForm","meterListCard"]:
   isNewInstallation?["meterForm"]:isMyMeters?["meterListCard"]:[sector];
- ["technicianHome","technicianProfileCard","dashboardCard","meterForm","meterListCard","replacementCard","historyCard","residentsCard","techniciansCard","adminCard"].forEach(id=>{
+ ["technicianHome","technicianProfileCard","dashboardCard","meterForm","meterListCard","replacementCard","historyCard","editHistoryCard","residentsCard","techniciansCard","adminCard"].forEach(id=>{
   const el=$(id);if(el)el.classList.toggle("hidden",!visibleIds.includes(id)&&!(isReports&&id==="dashboardCard"));
  });
  const overview=$("dashboardOverview"),reports=$("reportsPanel");
@@ -416,6 +425,7 @@ function showSector(sector){
  if(isMeters||isMyMeters){carregarListaContadores();window.scrollTo({top:0,behavior:"smooth"});}
  if(sector==="residentsCard")carregarMoradores();
  if(sector==="techniciansCard")carregarTecnicos();
+ if(sector==="editHistoryCard"&&currentRole==="admin")carregarHistoricoEdicoes();
  if(sector==="adminCard")carregarAdministracao();
  if(!isReports)window.scrollTo({top:0,behavior:"smooth"});
 }
@@ -1200,6 +1210,61 @@ async function consultarHistorico(){
   $("historyStatus").textContent="Foram encontrados "+installations.length+" registo(s) de contador neste apartamento.";
  }catch(error){$("historyStatus").textContent="Erro ao consultar histórico: "+error.message;}
  finally{$("historyButton").disabled=false;}
+}
+
+
+async function carregarHistoricoEdicoes(){
+ if(currentRole!=="admin")return;
+ const status=$("editHistoryStatus"),results=$("editHistoryResults"),button=$("refreshEditHistory");
+ if(!status||!results)return;
+ results.innerHTML="";
+ if(button)button.disabled=true;
+ status.textContent="A carregar histórico de edições...";
+ try{
+  const {data:rows,error}=await supabaseClient.from("installation_edit_history")
+   .select("id,installation_id,edited_by,edited_at,changes")
+   .order("edited_at",{ascending:false}).limit(100);
+  if(error)throw error;
+  if(!rows||rows.length===0){status.textContent="Ainda não existem edições registadas.";return;}
+  const ids=[...new Set(rows.map(r=>r.edited_by).filter(Boolean))];
+  let profiles=[];
+  if(ids.length){const q=await supabaseClient.from("profiles").select("id,full_name").in("id",ids);if(q.error)throw q.error;profiles=q.data||[];}
+  const names=Object.fromEntries(profiles.map(p=>[p.id,p.full_name||"Utilizador"]));
+  const safe=v=>escaparHTML(v===null||v===undefined||v===""?"—":String(v));
+  const field=(obj,key)=>obj&&Object.prototype.hasOwnProperty.call(obj,key)?obj[key]:undefined;
+  const snapshot=(snap)=>{
+   if(!snap||typeof snap!=="object")return "";
+   const owner=snap.owner||{},apt=snap.apartment||{},counter=snap.counter||{},tenant=snap.tenant||{};
+   const lines=[];
+   const add=(label,a,b)=>{if(a!==undefined||b!==undefined){if(String(a??"")!==String(b??""))lines.push('<li><b>'+label+':</b> '+safe(a)+' → '+safe(b)+'</li>');}};
+   return {owner,apt,counter,tenant};
+  };
+  let html="";
+  for(const row of rows){
+   const changes=row.changes||{};const before=changes.before||{};const after=changes.after||{};
+   const b=snapshot(before),a=snapshot(after);const diffs=[];
+   const add=(label,x,y)=>{if(x!==undefined||y!==undefined){if(String(x??"")!==String(y??""))diffs.push('<li><b>'+label+':</b> '+safe(x)+' → '+safe(y)+'</li>');}};
+   add("Proprietário",field(b.owner,"full_name"),field(a.owner,"full_name"));
+   add("Telefone do proprietário",field(b.owner,"phone"),field(a.owner,"phone"));
+   add("Código de cliente EPAL",field(b.owner,"client_number"),field(a.owner,"client_number"));
+   add("Bloco",field(b.apt,"block"),field(a.apt,"block"));
+   add("Andar",field(b.apt,"floor"),field(a.apt,"floor"));
+   add("Porta",field(b.apt,"door"),field(a.apt,"door"));
+   add("Tipo de conta",field(b.apt,"account_type"),field(a.apt,"account_type"));
+   add("Número do contador",field(b.counter,"meter_number"),field(a.counter,"meter_number"));
+   add("Diâmetro (mm)",field(b.counter,"diameter_mm"),field(a.counter,"diameter_mm"));
+   add("Leitura inicial",field(b.installation,"initial_reading"),field(a.installation,"initial_reading"));
+   add("Parametrizado",field(b.installation,"parametrized"),field(a.installation,"parametrized"));
+   add("Inquilino",field(b.tenant,"full_name"),field(a.tenant,"full_name"));
+   if(!diffs.length)diffs.push('<li>Foi registada uma edição. Consulte os dados antes/depois na base de dados para ver os campos técnicos.</li>');
+   html+='<article class="card" style="margin-top:12px;border-left:4px solid #1676b8">';
+   html+='<b>Data:</b> '+safe(dataHora(row.edited_at))+'<br><b>Alterado por:</b> '+safe(names[row.edited_by]||"Utilizador não identificado")+'<br><b>Referência da instalação:</b> '+safe(row.installation_id);
+   html+='<p><b>Alterações identificadas:</b></p><ul>'+diffs.join("")+'</ul></article>';
+  }
+  results.innerHTML=html;
+  status.textContent="Foram encontrados "+rows.length+" registo(s) de edição. São apresentados até 100 registos, do mais recente ao mais antigo.";
+ }catch(error){status.textContent="Erro ao carregar histórico de edições: "+(error.message||String(error));}
+ finally{if(button)button.disabled=false;}
 }
 
 </script>
