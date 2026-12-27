@@ -789,6 +789,17 @@ async function exportarRelatorioCSV(){
   ]);
   for(const result of [residentsResult,buildingsResult])if(result.error)throw result.error;
   const apartmentMap=Object.fromEntries(apartments.map(x=>[x.id,x]));
+  // Ordenar as linhas do relatório alfabeticamente pelo bloco (A, B, C... Z).
+  const filtradosOrdenados=[...filtrados].sort((a,b)=>{
+   const blocoA=String(apartmentMap[a.apartment_id]?.block||'').trim().toUpperCase();
+   const blocoB=String(apartmentMap[b.apartment_id]?.block||'').trim().toUpperCase();
+   const ordem=blocoA.localeCompare(blocoB,'pt-PT',{sensitivity:'base'});
+   if(ordem)return ordem;
+   const aptA=apartmentMap[a.apartment_id]||{},aptB=apartmentMap[b.apartment_id]||{};
+   return String(aptA.building_id||'').localeCompare(String(aptB.building_id||''),'pt-PT',{numeric:true}) ||
+    String(aptA.floor||'').localeCompare(String(aptB.floor||''),'pt-PT',{numeric:true}) ||
+    String(aptA.door||'').localeCompare(String(aptB.door||''),'pt-PT',{numeric:true});
+  });
   const counterMap=Object.fromEntries((countersResult.data||[]).map(x=>[x.id,x.meter_number]));
   const residentMap=Object.fromEntries((residentsResult.data||[]).map(x=>[x.id,x]));
   const buildingMap=Object.fromEntries((buildingsResult.data||[]).map(x=>[x.id,x.name]));
@@ -798,7 +809,7 @@ async function exportarRelatorioCSV(){
    if(rel.includes("propriet")||rel.includes("owner")||rel.includes("senhorio"))ownerMap[link.apartment_id]=residentMap[link.resident_id]||{};
   });
   const linhas=[["Código de cliente EPAL","Nome do proprietário","Número do contador","Edifício","Bloco","Andar","Porta","Data de instalação","Contador parametrizado"]];
-  filtrados.forEach(row=>{
+  filtradosOrdenados.forEach(row=>{
    const apt=apartmentMap[row.apartment_id]||{};
    const owner=ownerMap[row.apartment_id]||{};
    const data=row.installed_at?new Intl.DateTimeFormat("pt-PT").format(new Date(row.installed_at)):"";
