@@ -154,6 +154,7 @@ body:not(.authenticated) #loginCard .create-account-link{width:auto;margin:0;pad
   <button type="button" data-admin-only data-sector="replacementCard" onclick="showSector('replacementCard')">Substituições</button>
   <button type="button" data-admin-only data-sector="historyCard" onclick="showSector('historyCard')">Histórico</button>
   <button type="button" data-admin-only data-sector="reports" onclick="showSector('reports')">Relatórios</button>
+  <button type="button" data-admin-only data-sector="editHistoryCard" onclick="showSector('editHistoryCard')">Gestão de Editados</button>
   <button type="button" data-admin-only data-sector="techniciansCard" onclick="showSector('techniciansCard')">Técnicos</button>
   <button type="button" data-admin-only data-sector="adminCard" onclick="showSector('adminCard')">Administração</button>
   <button type="button" data-tech-only data-sector="technicianHome" onclick="showSector('technicianHome')">Meu painel</button>
@@ -218,6 +219,10 @@ body:not(.authenticated) #loginCard .create-account-link{width:auto;margin:0;pad
   <label for="reportTechnician">Técnico</label>
   <select id="reportTechnician"><option value="">Todos os técnicos</option></select>
   <div class="grid">
+   <div><label for="reportBuilding">Edifício</label><select id="reportBuilding"><option value="">Todos os edifícios</option></select></div>
+   <div><label for="reportStatus">Estado do contador</label><select id="reportStatus"><option value="">Todos os estados</option><option value="active">Ativos</option><option value="replaced">Substituídos</option></select></div>
+  </div>
+  <div class="grid">
    <div><button type="button" onclick="filtrarRelatorio()">Aplicar filtros</button></div>
    <div><button type="button" class="secondary" onclick="limparRelatorio()">Limpar filtros</button></div>
   </div>
@@ -225,7 +230,10 @@ body:not(.authenticated) #loginCard .create-account-link{width:auto;margin:0;pad
   <h3 style="margin-top:20px">Produtividade no período</h3>
   <div id="reportChart" class="report-chart">A carregar...</div>
   <div id="reportTable">A carregar...</div>
-  <button type="button" class="secondary" onclick="exportarRelatorioCSV()">Exportar relatório CSV</button>
+  <div class="grid">
+   <div><button type="button" onclick="exportarRelatorioPDF()">Gerar relatório PDF</button></div>
+   <div><button type="button" class="secondary" onclick="exportarRelatorioCSV()">Exportar relatório CSV</button></div>
+  </div>
 
   <button type="button" class="secondary" id="refreshDashboard" onclick="carregarPainel()">Atualizar painel</button>
   <div id="dashboardStatus"></div>
@@ -338,6 +346,14 @@ body:not(.authenticated) #loginCard .create-account-link{width:auto;margin:0;pad
   <div id="historyResults"></div>
  </div>
 
+<section class="card hidden" id="editHistoryCard">
+  <h3>Histórico de edições</h3>
+  <p>Registo das alterações feitas às instalações, com identificação do utilizador, data e comparação dos dados antes e depois.</p>
+  <button type="button" class="secondary" id="refreshEditHistory" onclick="carregarHistoricoEdicoes()">Atualizar histórico</button>
+  <div id="editHistoryStatus" class="info">A carregar histórico de edições...</div>
+  <div id="editHistoryResults"></div>
+ </section>
+
  <section class="card hidden" id="residentsCard">
   <h3>Moradores e apartamentos</h3>
   <p>Consulte os proprietários, inquilinos e o contador atualmente instalado em cada apartamento.</p>
@@ -395,14 +411,14 @@ function showSector(sector){
  const isMeters=sector==="metersSector";
  const isNewInstallation=sector==="newInstallation";
  const isMyMeters=sector==="myMeters";
- const isAdminOnly=["dashboardCard","reports","residentsCard","metersSector","techniciansCard","adminCard"].includes(sector);
+ const isAdminOnly=["dashboardCard","reports","residentsCard","metersSector","techniciansCard","adminCard","editHistoryCard"].includes(sector);
  const isTechOnly=["technicianHome","newInstallation","myMeters","technicianProfileCard"].includes(sector);
  if(isAdminOnly&&currentRole!=="admin"){alert("Esta área está disponível apenas para o administrador.");return;}
  if(isTechOnly&&currentRole!=="technician"){alert("Esta área está disponível apenas para técnicos.");return;}
  if(sector==="replacementCard"&&!['admin','technician'].includes(currentRole)){alert("Acesso não autorizado.");return;}
  const visibleIds=isMeters?["meterForm","meterListCard"]:
   isNewInstallation?["meterForm"]:isMyMeters?["meterListCard"]:[sector];
- ["technicianHome","technicianProfileCard","dashboardCard","meterForm","meterListCard","replacementCard","historyCard","residentsCard","techniciansCard","adminCard"].forEach(id=>{
+ ["technicianHome","technicianProfileCard","dashboardCard","meterForm","meterListCard","replacementCard","historyCard","editHistoryCard","residentsCard","techniciansCard","adminCard"].forEach(id=>{
   const el=$(id);if(el)el.classList.toggle("hidden",!visibleIds.includes(id)&&!(isReports&&id==="dashboardCard"));
  });
  const overview=$("dashboardOverview"),reports=$("reportsPanel");
@@ -419,6 +435,7 @@ function showSector(sector){
  if(sector==="residentsCard")carregarMoradores();
  if(sector==="techniciansCard")carregarTecnicos();
  if(sector==="adminCard")carregarAdministracao();
+ if(sector==="editHistoryCard"&&currentRole==="admin")carregarHistoricoEdicoes();
  if(!isReports)window.scrollTo({top:0,behavior:"smooth"});
 }
 
@@ -638,7 +655,7 @@ async function carregarPainel(){
    supabaseClient.from("installations").select("id",{count:"exact",head:true}).is("removed_at",null),
    supabaseClient.from("installations").select("id",{count:"exact",head:true}).not("removed_at","is",null),
    supabaseClient.from("apartments").select("id",{count:"exact",head:true}),
-   supabaseClient.from("installations").select("id,apartment_id,counter_id,technician_id,installed_at,parametrized")
+   supabaseClient.from("installations").select("id,apartment_id,counter_id,technician_id,installed_at,removed_at,parametrized")
   ]);
   for(const result of [total,active,replaced,apartments,rows])if(result.error)throw result.error;
   $("dashTotal").textContent=total.count??0;
@@ -680,6 +697,20 @@ async function carregarPainel(){
   const names=Object.fromEntries(profiles.map(p=>[p.id,p.full_name||"Técnico sem nome"]));
   dadosRelatorio=rows.data||[];
   nomesRelatorio={...names};
+  const [aptFilterResult,buildingFilterResult]=await Promise.all([
+   supabaseClient.from("apartments").select("id,building_id"),
+   supabaseClient.from("buildings").select("id,name")
+  ]);
+  if(aptFilterResult.error)throw aptFilterResult.error;
+  if(buildingFilterResult.error)throw buildingFilterResult.error;
+  const buildingSelect=$("reportBuilding");
+  if(buildingSelect){
+   const chosen=buildingSelect.value;
+   buildingSelect.innerHTML='<option value="">Todos os edifícios</option>'+(buildingFilterResult.data||[])
+    .sort((a,b)=>(a.name||"").localeCompare(b.name||"","pt-PT",{numeric:true}))
+    .map(b=>'<option value="'+escaparHTML(b.id)+'">'+escaparHTML(b.name||"Edifício")+'</option>').join("");
+   buildingSelect.value=chosen;
+  }
   const technicianSelect=$("reportTechnician");
   if(technicianSelect){
    const selected=technicianSelect.value;
@@ -714,24 +745,42 @@ async function carregarPainel(){
 }
 
 
-function filtrarRelatorio(){
+async function obterInstalacoesFiltradasRelatorio(){
  const inicio=$("reportStart").value;
  const fim=$("reportEnd").value;
  const tecnico=$("reportTechnician").value;
+ const edificio=$("reportBuilding")?.value||"";
+ const estado=$("reportStatus")?.value||"";
+ let apartamentosDoEdificio=null;
+ if(edificio){
+  const r=await supabaseClient.from("apartments").select("id").eq("building_id",edificio);
+  if(r.error)throw r.error;
+  apartamentosDoEdificio=new Set((r.data||[]).map(x=>x.id));
+ }
+ return dadosRelatorio.filter(row=>{
+  if(!row.installed_at)return false;
+  const dia=String(row.installed_at).slice(0,10);
+  if(inicio&&dia<inicio)return false;
+  if(fim&&dia>fim)return false;
+  if(tecnico&&(row.technician_id||"")!==tecnico)return false;
+  if(apartamentosDoEdificio&&!apartamentosDoEdificio.has(row.apartment_id))return false;
+  if(estado==="active"&&row.removed_at)return false;
+  if(estado==="replaced"&&!row.removed_at)return false;
+  return true;
+ });
+}
+async function filtrarRelatorio(){
+ const inicio=$("reportStart").value;
+ const fim=$("reportEnd").value;
  if(inicio&&fim&&inicio>fim){
   $("reportSummary").textContent="A data inicial não pode ser posterior à data final.";
   $("reportChart").textContent="";
   $("reportTable").textContent="";
   return;
  }
- const filtrados=dadosRelatorio.filter(row=>{
-  if(!row.installed_at)return false;
-  const dia=String(row.installed_at).slice(0,10);
-  if(inicio&&dia<inicio)return false;
-  if(fim&&dia>fim)return false;
-  if(tecnico&&(row.technician_id||"")!==tecnico)return false;
-  return true;
- });
+ let filtrados;
+ try{filtrados=await obterInstalacoesFiltradasRelatorio();}
+ catch(error){$("reportSummary").textContent="Erro ao aplicar filtros: "+error.message;return;}
  const total=filtrados.length;
  $("reportSummary").textContent="Total de instalações no período: "+total;
  const contagem={};
@@ -762,17 +811,86 @@ function limparRelatorio(){
  $("reportStart").value="";
  $("reportEnd").value="";
  $("reportTechnician").value="";
+ $("reportBuilding").value="";
+ $("reportStatus").value="";
  filtrarRelatorio();
 }
+async function exportarRelatorioPDF(){
+ if(currentRole!=="admin"){alert("Apenas o administrador pode gerar este relatório.");return;}
+ const janela=window.open("","_blank");
+ if(!janela){alert("Permita a abertura de janelas para gerar o PDF.");return;}
+ const filtrados=await obterInstalacoesFiltradasRelatorio();
+ if(!filtrados.length){janela.close();alert("Não existem instalações para gerar o PDF com os filtros escolhidos.");return;}
+ try{
+  const apartmentIds=[...new Set(filtrados.map(x=>x.apartment_id).filter(Boolean))];
+  const counterIds=[...new Set(filtrados.map(x=>x.counter_id).filter(Boolean))];
+  const [apartmentsResult,relationsResult,countersResult]=await Promise.all([
+   supabaseClient.from("apartments").select("id,building_id,block,floor,door").in("id",apartmentIds),
+   supabaseClient.from("apartment_residents").select("apartment_id,resident_id,relationship,active").in("apartment_id",apartmentIds).eq("active",true),
+   counterIds.length?supabaseClient.from("water_counters").select("id,meter_number").in("id",counterIds):Promise.resolve({data:[],error:null})
+  ]);
+  for(const result of [apartmentsResult,relationsResult,countersResult])if(result.error)throw result.error;
+  const apartments=apartmentsResult.data||[],relations=relationsResult.data||[];
+  const residentIds=[...new Set(relations.map(x=>x.resident_id).filter(Boolean))];
+  const buildingIds=[...new Set(apartments.map(x=>x.building_id).filter(Boolean))];
+  const [residentsResult,buildingsResult]=await Promise.all([
+   residentIds.length?supabaseClient.from("residents").select("id,full_name,client_number").in("id",residentIds):Promise.resolve({data:[],error:null}),
+   buildingIds.length?supabaseClient.from("buildings").select("id,name").in("id",buildingIds):Promise.resolve({data:[],error:null})
+  ]);
+  for(const result of [residentsResult,buildingsResult])if(result.error)throw result.error;
+  const apartmentMap=Object.fromEntries(apartments.map(x=>[x.id,x]));
+  const counterMap=Object.fromEntries((countersResult.data||[]).map(x=>[x.id,x.meter_number]));
+  const residentMap=Object.fromEntries((residentsResult.data||[]).map(x=>[x.id,x]));
+  const buildingMap=Object.fromEntries((buildingsResult.data||[]).map(x=>[x.id,x.name]));
+  const ownerMap={};
+  relations.forEach(link=>{
+   const rel=String(link.relationship||"").toLowerCase();
+   if(rel.includes("propriet")||rel.includes("owner")||rel.includes("senhorio"))ownerMap[link.apartment_id]=residentMap[link.resident_id]||{};
+  });
+  const ordenados=[...filtrados].sort((a,b)=>{
+   const aa=apartmentMap[a.apartment_id]||{},bb=apartmentMap[b.apartment_id]||{};
+   return String(aa.block||"").localeCompare(String(bb.block||""),"pt-PT",{sensitivity:"base"})||
+    String(buildingMap[aa.building_id]||"").localeCompare(String(buildingMap[bb.building_id]||""),"pt-PT",{numeric:true})||
+    String(aa.floor||"").localeCompare(String(bb.floor||""),"pt-PT",{numeric:true})||
+    String(aa.door||"").localeCompare(String(bb.door||""),"pt-PT",{numeric:true});
+  });
+  const ativos=filtrados.filter(x=>!x.removed_at).length;
+  const substituidos=filtrados.length-ativos;
+  const esc=v=>escaparHTML(v==null?"":v);
+  const dataFmt=v=>v?new Intl.DateTimeFormat("pt-PT").format(new Date(v)):"—";
+  const linhas=ordenados.map(row=>{
+   const apt=apartmentMap[row.apartment_id]||{},owner=ownerMap[row.apartment_id]||{};
+   const local=[buildingMap[apt.building_id]||"—",apt.block?"Bloco "+apt.block:"",apt.floor?"Andar "+apt.floor:"",apt.door?"Porta "+apt.door:""].filter(Boolean).join(" · ");
+   return `<tr><td>${esc(owner.full_name||"—")}</td><td>${esc(owner.client_number||"—")}</td><td>${esc(local)}</td><td>${esc(counterMap[row.counter_id]||"—")}</td><td>${dataFmt(row.installed_at)}</td><td>${row.removed_at?"SUBSTITUÍDO":"ATIVO"}</td></tr>`;
+  }).join("");
+  const periodo=(inicio?dataFmt(inicio):"Início") + " até " + (fim?dataFmt(fim):"Hoje");
+  janela.document.open();
+  janela.document.write(`<!DOCTYPE html><html lang="pt"><head><meta charset="UTF-8"><title>Relatório PRO ÁGUA KK5000</title><style>
+  @page{size:A4 landscape;margin:14mm}*{box-sizing:border-box}body{font:11px Arial,sans-serif;color:#17324d;margin:0}
+  header{border-bottom:3px solid #0878b9;padding-bottom:12px;margin-bottom:16px;display:flex;justify-content:space-between;align-items:center}
+  h1{font-size:21px;margin:0;color:#075985}h2{font-size:14px;margin:4px 0}p{margin:5px 0}.brand{font-weight:bold;color:#0878b9;font-size:18px}
+  .stats{display:flex;gap:12px;margin:14px 0}.stat{border:1px solid #cbdce8;padding:10px 14px;flex:1;border-radius:6px}
+  .stat b{display:block;font-size:18px;color:#075985;margin-top:4px}table{width:100%;border-collapse:collapse;margin-top:12px}
+  th{background:#e8f3f9;color:#123b59;text-align:left}th,td{border:1px solid #cbd5df;padding:7px 6px;vertical-align:top}
+  footer{margin-top:18px;display:flex;justify-content:space-between;color:#526579;font-size:10px}.sign{margin-top:28px;width:220px;border-top:1px solid #526579;padding-top:6px}
+  .actions{margin:12px 0}@media print{.actions{display:none}}
+  </style></head><body>
+  <div class="actions"><button onclick="window.print()">Imprimir / Guardar como PDF</button></div>
+  <header><div><h1>PRO ÁGUA KK5000</h1><h2>Relatório de gestão de contadores de água</h2><p>Centralidade KK5000 · Luanda · Angola</p><p>Período: ${esc(periodo)}</p></div><div class="brand">EPAL</div></header>
+  <div class="stats"><div class="stat">Total de instalações<b>${filtrados.length}</b></div><div class="stat">Contadores ativos<b>${ativos}</b></div><div class="stat">Contadores substituídos<b>${substituidos}</b></div></div>
+  <h2>Detalhe das instalações</h2>
+  <table><thead><tr><th>Proprietário</th><th>Código cliente EPAL</th><th>Localização</th><th>N.º contador</th><th>Data instalação</th><th>Estado</th></tr></thead><tbody>${linhas}</tbody></table>
+  <footer><span>Documento emitido em ${dataFmt(new Date())}</span><span>PRO ÁGUA KK5000 · Água bem gerida, vida melhor!</span></footer>
+  <div class="sign">Assinatura e validação</div>
+  </body></html>`);
+  janela.document.close();
+ }catch(error){janela.close();alert("Não foi possível gerar o relatório PDF: "+error.message);}
+}
+
 async function exportarRelatorioCSV(){
  const inicio=$("reportStart").value;
  const fim=$("reportEnd").value;
- const tecnico=$("reportTechnician").value;
- const filtrados=dadosRelatorio.filter(row=>{
-  if(!row.installed_at)return false;
-  const dia=String(row.installed_at).slice(0,10);
-  return (!inicio||dia>=inicio)&&(!fim||dia<=fim)&&(!tecnico||(row.technician_id||"")===tecnico);
- });
+ const filtrados=await obterInstalacoesFiltradasRelatorio();
  if(!filtrados.length){alert("Não existem instalações para exportar com os filtros escolhidos.");return;}
  try{
   const apartmentIds=[...new Set(filtrados.map(x=>x.apartment_id).filter(Boolean))];
@@ -1236,6 +1354,59 @@ async function consultarHistorico(){
  finally{$("historyButton").disabled=false;}
 }
 
+async function carregarHistoricoEdicoes(){
+ if(currentRole!=="admin")return;
+ const status=$("editHistoryStatus"),results=$("editHistoryResults"),button=$("refreshEditHistory");
+ if(!status||!results)return;
+ results.innerHTML="";
+ if(button)button.disabled=true;
+ status.textContent="A carregar histórico de edições...";
+ try{
+  const {data:rows,error}=await supabaseClient.from("installation_edit_history")
+   .select("id,installation_id,edited_by,edited_at,changes")
+   .order("edited_at",{ascending:false}).limit(100);
+  if(error)throw error;
+  if(!rows||rows.length===0){status.textContent="Ainda não existem edições registadas.";return;}
+  const ids=[...new Set(rows.map(r=>r.edited_by).filter(Boolean))];
+  let profiles=[];
+  if(ids.length){const q=await supabaseClient.from("profiles").select("id,full_name").in("id",ids);if(q.error)throw q.error;profiles=q.data||[];}
+  const names=Object.fromEntries(profiles.map(p=>[p.id,p.full_name||"Utilizador"]));
+  const safe=v=>escaparHTML(v===null||v===undefined||v===""?"—":String(v));
+  const field=(obj,key)=>obj&&Object.prototype.hasOwnProperty.call(obj,key)?obj[key]:undefined;
+  const snapshot=(snap)=>{
+   if(!snap||typeof snap!=="object")return "";
+   const owner=snap.owner||{},apt=snap.apartment||{},counter=snap.counter||{},tenant=snap.tenant||{};
+   const lines=[];
+   const add=(label,a,b)=>{if(a!==undefined||b!==undefined){if(String(a??"")!==String(b??""))lines.push('<li><b>'+label+':</b> '+safe(a)+' → '+safe(b)+'</li>');}};
+   return {owner,apt,counter,tenant};
+  };
+  let html="";
+  for(const row of rows){
+   const changes=row.changes||{};const before=changes.before||{};const after=changes.after||{};
+   const b=snapshot(before),a=snapshot(after);const diffs=[];
+   const add=(label,x,y)=>{if(x!==undefined||y!==undefined){if(String(x??"")!==String(y??""))diffs.push('<li><b>'+label+':</b> '+safe(x)+' → '+safe(y)+'</li>');}};
+   add("Proprietário",field(b.owner,"full_name"),field(a.owner,"full_name"));
+   add("Telefone do proprietário",field(b.owner,"phone"),field(a.owner,"phone"));
+   add("Código de cliente EPAL",field(b.owner,"client_number"),field(a.owner,"client_number"));
+   add("Bloco",field(b.apt,"block"),field(a.apt,"block"));
+   add("Andar",field(b.apt,"floor"),field(a.apt,"floor"));
+   add("Porta",field(b.apt,"door"),field(a.apt,"door"));
+   add("Tipo de conta",field(b.apt,"account_type"),field(a.apt,"account_type"));
+   add("Número do contador",field(b.counter,"meter_number"),field(a.counter,"meter_number"));
+   add("Diâmetro (mm)",field(b.counter,"diameter_mm"),field(a.counter,"diameter_mm"));
+   add("Leitura inicial",field(b.installation,"initial_reading"),field(a.installation,"initial_reading"));
+   add("Parametrizado",field(b.installation,"parametrized"),field(a.installation,"parametrized"));
+   add("Inquilino",field(b.tenant,"full_name"),field(a.tenant,"full_name"));
+   if(!diffs.length)diffs.push('<li>Foi registada uma edição. Consulte os dados antes/depois na base de dados para ver os campos técnicos.</li>');
+   html+='<article class="card" style="margin-top:12px;border-left:4px solid #1676b8">';
+   html+='<b>Data:</b> '+safe(dataHora(row.edited_at))+'<br><b>Alterado por:</b> '+safe(names[row.edited_by]||"Utilizador não identificado")+'<br><b>Referência da instalação:</b> '+safe(row.installation_id);
+   html+='<p><b>Alterações identificadas:</b></p><ul>'+diffs.join("")+'</ul></article>';
+  }
+  results.innerHTML=html;
+  status.textContent="Foram encontrados "+rows.length+" registo(s) de edição. São apresentados até 100 registos, do mais recente ao mais antigo.";
+ }catch(error){status.textContent="Erro ao carregar histórico de edições: "+(error.message||String(error));}
+ finally{if(button)button.disabled=false;}
+}
 </script>
 </body>
 </html>
