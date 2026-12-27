@@ -27,6 +27,7 @@ button:disabled{opacity:.6}
 #status,#loginStatus,#subStatus{margin-top:12px;padding:10px;overflow-wrap:anywhere}
 .photoPreview{max-width:100%;max-height:220px;display:block;margin-top:10px;border-radius:10px}
 .photoOption{margin-top:8px}
+.photo-actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px}.photo-thumb{width:110px;height:90px;object-fit:cover;border-radius:10px;border:1px solid #cbd5df;cursor:pointer}.photo-viewer{position:fixed;inset:0;background:#000d;z-index:9999;display:flex;align-items:center;justify-content:center;padding:18px}.photo-viewer img{max-width:96vw;max-height:88vh;object-fit:contain;border-radius:10px}.photo-viewer button{position:absolute;top:12px;right:12px;width:auto;padding:10px 16px}.delete-installation-button{background:#b42318;max-width:260px;margin:14px 8px 0 0}
 .brand{display:flex;justify-content:center;align-items:center;gap:12px;margin-bottom:18px}
 .brand-mark{width:55px;height:55px;border-radius:50%;background:#fff;color:#0879a8;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:bold}
 .brand-text{text-align:left}
@@ -152,7 +153,6 @@ body:not(.authenticated) #loginCard .create-account-link{width:auto;margin:0;pad
   <button type="button" data-admin-only data-sector="metersSector" onclick="showSector('metersSector')">Novo cadastro</button>
   <button type="button" data-admin-only data-sector="replacementCard" onclick="showSector('replacementCard')">Substituições</button>
   <button type="button" data-admin-only data-sector="historyCard" onclick="showSector('historyCard')">Histórico</button>
-  <button type="button" data-admin-only data-sector="editHistoryCard" onclick="showSector('editHistoryCard')">Histórico de edições</button>
   <button type="button" data-admin-only data-sector="reports" onclick="showSector('reports')">Relatórios</button>
   <button type="button" data-admin-only data-sector="techniciansCard" onclick="showSector('techniciansCard')">Técnicos</button>
   <button type="button" data-admin-only data-sector="adminCard" onclick="showSector('adminCard')">Administração</button>
@@ -338,14 +338,6 @@ body:not(.authenticated) #loginCard .create-account-link{width:auto;margin:0;pad
   <div id="historyResults"></div>
  </div>
 
- <section class="card hidden" id="editHistoryCard">
-  <h3>Histórico de edições</h3>
-  <p>Registo das alterações feitas às instalações, com identificação do utilizador, data e comparação dos dados antes e depois.</p>
-  <button type="button" class="secondary" id="refreshEditHistory" onclick="carregarHistoricoEdicoes()">Atualizar histórico</button>
-  <div id="editHistoryStatus" class="info">A carregar histórico de edições...</div>
-  <div id="editHistoryResults"></div>
- </section>
-
  <section class="card hidden" id="residentsCard">
   <h3>Moradores e apartamentos</h3>
   <p>Consulte os proprietários, inquilinos e o contador atualmente instalado em cada apartamento.</p>
@@ -374,6 +366,7 @@ body:not(.authenticated) #loginCard .create-account-link{width:auto;margin:0;pad
  </section>
 </section>
 </main>
+<div id="photoViewer" class="photo-viewer hidden" onclick="fecharFotoAmpliada()"><button type="button" onclick="fecharFotoAmpliada()">Fechar ✕</button><img id="photoViewerImage" alt="Fotografia ampliada" onclick="event.stopPropagation()"></div>
 <script>
 const SUPABASE_URL="https://wmxcarpomajelazcstqo.supabase.co";
 const SUPABASE_KEY="sb_publishable_RU44PF1Edg_ld-pVHfFXBQ_fnvq2tld";
@@ -402,14 +395,14 @@ function showSector(sector){
  const isMeters=sector==="metersSector";
  const isNewInstallation=sector==="newInstallation";
  const isMyMeters=sector==="myMeters";
- const isAdminOnly=["dashboardCard","reports","residentsCard","metersSector","techniciansCard","adminCard","editHistoryCard"].includes(sector);
+ const isAdminOnly=["dashboardCard","reports","residentsCard","metersSector","techniciansCard","adminCard"].includes(sector);
  const isTechOnly=["technicianHome","newInstallation","myMeters","technicianProfileCard"].includes(sector);
  if(isAdminOnly&&currentRole!=="admin"){alert("Esta área está disponível apenas para o administrador.");return;}
  if(isTechOnly&&currentRole!=="technician"){alert("Esta área está disponível apenas para técnicos.");return;}
  if(sector==="replacementCard"&&!['admin','technician'].includes(currentRole)){alert("Acesso não autorizado.");return;}
  const visibleIds=isMeters?["meterForm","meterListCard"]:
   isNewInstallation?["meterForm"]:isMyMeters?["meterListCard"]:[sector];
- ["technicianHome","technicianProfileCard","dashboardCard","meterForm","meterListCard","replacementCard","historyCard","editHistoryCard","residentsCard","techniciansCard","adminCard"].forEach(id=>{
+ ["technicianHome","technicianProfileCard","dashboardCard","meterForm","meterListCard","replacementCard","historyCard","residentsCard","techniciansCard","adminCard"].forEach(id=>{
   const el=$(id);if(el)el.classList.toggle("hidden",!visibleIds.includes(id)&&!(isReports&&id==="dashboardCard"));
  });
  const overview=$("dashboardOverview"),reports=$("reportsPanel");
@@ -425,7 +418,6 @@ function showSector(sector){
  if(isMeters||isMyMeters){carregarListaContadores();window.scrollTo({top:0,behavior:"smooth"});}
  if(sector==="residentsCard")carregarMoradores();
  if(sector==="techniciansCard")carregarTecnicos();
- if(sector==="editHistoryCard"&&currentRole==="admin")carregarHistoricoEdicoes();
  if(sector==="adminCard")carregarAdministracao();
  if(!isReports)window.scrollTo({top:0,behavior:"smooth"});
 }
@@ -900,7 +892,7 @@ async function carregarListaContadores(){
  status.textContent="A carregar contadores registados...";results.innerHTML="";
  try{
   const {data:instalacoes,error}=await supabaseClient.from("installations")
-   .select("id,apartment_id,counter_id,technician_id,installed_at,removed_at,initial_reading,final_reading,diameter_mm,parametrized")
+   .select("id,apartment_id,counter_id,technician_id,installed_at,removed_at,initial_reading,final_reading,diameter_mm,parametrized,display_photo_path,installed_counter_photo_path")
    .order("installed_at",{ascending:false}).limit(500);
   if(error)throw error;
   if(!instalacoes||instalacoes.length===0){listaContadoresCache=[];status.textContent="Ainda não existem contadores cadastrados.";return;}
@@ -925,7 +917,7 @@ async function carregarListaContadores(){
   (relationResult.data||[]).forEach(link=>{const person=residentMap[link.resident_id];if(!person)return;(peopleMap[link.apartment_id]??=[]).push({...person,relationship:String(link.relationship||"").toLowerCase()});});
   listaContadoresCache=instalacoes.map(x=>{const a=aptMap[x.apartment_id]||{};const people=peopleMap[x.apartment_id]||[];const owner=people.find(p=>p.relationship.includes("propriet")||p.relationship.includes("owner")||p.relationship.includes("senhorio"));const tenants=people.filter(p=>p.relationship.includes("inquil")||p.relationship.includes("tenant"));return {
    id:x.id,apartmentId:x.apartment_id,counterId:x.counter_id,technicianId:x.technician_id,
-   number:counterMap[x.counter_id]||"Número indisponível",building:buildingMap[a.building_id]||"—",accountType:a.account_type||"—",
+   number:counterMap[x.counter_id]||"Número indisponível",displayPhotoPath:x.display_photo_path,counterPhotoPath:x.installed_counter_photo_path,building:buildingMap[a.building_id]||"—",accountType:a.account_type||"—",
    block:a.block||"—",floor:a.floor||"—",door:a.door||"—",installed:x.installed_at,
    removed:x.removed_at,initial:x.initial_reading,final:x.final_reading,diameter:x.diameter_mm,owner,tenants
   };});
@@ -943,7 +935,9 @@ function compararLocalizacao(a,b){
  return (Number(a.door)||0)-(Number(b.door)||0);
 }
 
-function filtrarListaContadores(){
+function abrirFotoAmpliada(url){const viewer=$("photoViewer"),img=$("photoViewerImage");if(!viewer||!img||!url)return;img.src=url;viewer.classList.remove("hidden");}
+function fecharFotoAmpliada(){const viewer=$("photoViewer"),img=$("photoViewerImage");if(viewer)viewer.classList.add("hidden");if(img)img.src="";}
+async function filtrarListaContadores(){
  const target=$("meterListResults"),replacedTarget=$("replacedMeterResults");if(!target||!replacedTarget)return;
  const termo=($("meterListSearch")?.value||"").trim().toLowerCase();
  const termoSub=($("replacedListSearch")?.value||"").trim().toLowerCase();
@@ -955,10 +949,40 @@ function filtrarListaContadores(){
   const loc='Edifício '+escaparHTML(x.building)+', Bloco '+escaparHTML(x.block)+', Andar '+escaparHTML(x.floor)+', Porta '+escaparHTML(x.door);
   const podeEditar=!x.removed&&(currentRole==="admin"||(currentRole==="technician"&&x.technicianId===currentUser?.id));
   const botaoEditar=podeEditar?'<button type="button" class="edit-installation-button" onclick="editarInstalacao(\''+escaparHTML(x.id)+'\')">Editar instalação</button>':'';
-  return '<article class="card" style="margin-top:14px;border-left:5px solid '+(x.removed?'#c62828':'#15945b')+'"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h3 style="margin:0">Edifício '+escaparHTML(x.building)+'</h3><span style="background:#e8f3fa;color:#075985;padding:7px 14px;border-radius:18px;font-weight:bold">BLOCO '+escaparHTML(x.block)+'</span></div><hr><h4>1. Dados do proprietário</h4>'+owner+'<hr><h4>2. Dados do inquilino</h4>'+tenant+'<hr><h4>3. Localização e tipo de conta</h4><p>'+loc+'<br><b>Tipo de conta:</b> '+escaparHTML(x.accountType||'—')+'</p><hr><h4>4. Contador instalado</h4><p><b>Número:</b> '+escaparHTML(x.number)+'<br><b>Estado:</b> <span style="color:'+(x.removed?'#c62828':'#15945b')+';font-weight:bold">'+(x.removed?'SUBSTITUÍDO':'ATIVO')+'</span><br><b>Instalado:</b> '+escaparHTML(dataHora(x.installed))+(x.removed?'<br><b>Retirado:</b> '+escaparHTML(dataHora(x.removed)):'')+'<br><b>Leitura inicial:</b> '+escaparHTML(String(x.initial??'—'))+' m³'+(x.removed?'<br><b>Leitura final:</b> '+escaparHTML(String(x.final??'—'))+' m³':'')+'<br><b>Diâmetro:</b> '+escaparHTML(String(x.diameter??'—'))+' mm</p>'+botaoEditar+'</article>';
+  const botaoExcluir=currentRole==="admin"?'<button type="button" class="delete-installation-button" onclick="excluirCadastroCompleto(\''+escaparHTML(x.id)+'\')">Excluir cadastro completo</button>':'';
+  const fotoMostrador=x.displayPhotoUrl?'<div><b>Mostrador</b><br><img class="photo-thumb" src="'+escaparHTML(x.displayPhotoUrl)+'" alt="Foto do mostrador" onclick="abrirFotoAmpliada(this.src)"></div>':'';
+  const fotoContador=x.counterPhotoUrl?'<div><b>Contador instalado</b><br><img class="photo-thumb" src="'+escaparHTML(x.counterPhotoUrl)+'" alt="Foto do contador" onclick="abrirFotoAmpliada(this.src)"></div>':'';
+  const fotos='<div class="photo-actions">'+fotoMostrador+fotoContador+'</div>';
+  return '<article class="card" style="margin-top:14px;border-left:5px solid '+(x.removed?'#c62828':'#15945b')+'"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h3 style="margin:0">Edifício '+escaparHTML(x.building)+'</h3><span style="background:#e8f3fa;color:#075985;padding:7px 14px;border-radius:18px;font-weight:bold">BLOCO '+escaparHTML(x.block)+'</span></div><hr><h4>1. Dados do proprietário</h4>'+owner+'<hr><h4>2. Dados do inquilino</h4>'+tenant+'<hr><h4>3. Localização e tipo de conta</h4><p>'+loc+'<br><b>Tipo de conta:</b> '+escaparHTML(x.accountType||'—')+'</p><hr><h4>4. Contador instalado</h4><p><b>Número:</b> '+escaparHTML(x.number)+'<br><b>Estado:</b> <span style="color:'+(x.removed?'#c62828':'#15945b')+';font-weight:bold">'+(x.removed?'SUBSTITUÍDO':'ATIVO')+'</span><br><b>Instalado:</b> '+escaparHTML(dataHora(x.installed))+(x.removed?'<br><b>Retirado:</b> '+escaparHTML(dataHora(x.removed)):'')+'<br><b>Leitura inicial:</b> '+escaparHTML(String(x.initial??'—'))+' m³'+(x.removed?'<br><b>Leitura final:</b> '+escaparHTML(String(x.final??'—'))+' m³':'')+'<br><b>Diâmetro:</b> '+escaparHTML(String(x.diameter??'—'))+' mm</p>'+fotos+botaoEditar+botaoExcluir+'</article>';
  };
+ await Promise.all(listaContadoresCache.map(async x=>{[x.displayPhotoUrl,x.counterPhotoUrl]=await Promise.all([urlFoto(x.displayPhotoPath),urlFoto(x.counterPhotoPath)]);}));
  target.innerHTML=ativos.length?ativos.map(card).join(""):'<p class="muted">Não existem contadores ativos para esta pesquisa.</p>';
  replacedTarget.innerHTML=substituidos.length?substituidos.map(card).join(""):'<p class="muted">Não existem contadores substituídos para esta pesquisa.</p>';
+}
+
+async function excluirCadastroCompleto(id){
+ if(currentRole!=="admin"){alert("Apenas o administrador pode excluir cadastros.");return;}
+ const reg=listaContadoresCache.find(x=>x.id===id);if(!reg)return;
+ const local="Edifício "+reg.building+", Bloco "+reg.block+", Andar "+reg.floor+", Porta "+reg.door;
+ if(!confirm("ATENÇÃO: esta operação é definitiva!\n\nSerão excluídos apenas este apartamento, os seus proprietários/inquilinos sem outras ligações, todos os contadores e o respetivo histórico, além das fotografias associadas. Outros apartamentos e cadastros serão preservados.\n\n"+local+"\nContador apresentado: "+reg.number+"\n\nDeseja continuar?"))return;
+ try{
+  const {data,error}=await supabaseClient.rpc("excluir_cadastro_completo",{p_installation_id:id});
+  if(error)throw error;
+  const caminhos=Array.isArray(data?.photo_paths)?data.photo_paths.filter(p=>typeof p==="string"&&p.trim()):[];
+  if(caminhos.length){
+   const {error:storageError}=await supabaseClient.storage.from(BUCKET).remove(caminhos);
+   if(storageError){
+    alert("O cadastro foi eliminado da base de dados, mas não foi possível eliminar todas as fotografias do armazenamento privado. Contacte o administrador técnico para concluir a limpeza.\n\nDetalhe: "+storageError.message+"\n\nCaminhos pendentes:\n"+caminhos.join("\n"));
+   }else{
+    alert("Cadastro completo e fotografias eliminados com sucesso.");
+   }
+  }else{
+   alert("Cadastro completo eliminado. Não foram encontrados caminhos de fotografias associados.");
+  }
+  await carregarListaContadores();
+  if(typeof carregarMoradores==="function")await carregarMoradores();
+  if(typeof carregarPainel==="function")await carregarPainel();
+ }catch(error){alert("Não foi possível concluir a exclusão do cadastro. Nenhuma exclusão será tentada novamente automaticamente.\n\nDetalhe: "+error.message);}
 }
 
 async function editarInstalacao(id){
@@ -1210,61 +1234,6 @@ async function consultarHistorico(){
   $("historyStatus").textContent="Foram encontrados "+installations.length+" registo(s) de contador neste apartamento.";
  }catch(error){$("historyStatus").textContent="Erro ao consultar histórico: "+error.message;}
  finally{$("historyButton").disabled=false;}
-}
-
-
-async function carregarHistoricoEdicoes(){
- if(currentRole!=="admin")return;
- const status=$("editHistoryStatus"),results=$("editHistoryResults"),button=$("refreshEditHistory");
- if(!status||!results)return;
- results.innerHTML="";
- if(button)button.disabled=true;
- status.textContent="A carregar histórico de edições...";
- try{
-  const {data:rows,error}=await supabaseClient.from("installation_edit_history")
-   .select("id,installation_id,edited_by,edited_at,changes")
-   .order("edited_at",{ascending:false}).limit(100);
-  if(error)throw error;
-  if(!rows||rows.length===0){status.textContent="Ainda não existem edições registadas.";return;}
-  const ids=[...new Set(rows.map(r=>r.edited_by).filter(Boolean))];
-  let profiles=[];
-  if(ids.length){const q=await supabaseClient.from("profiles").select("id,full_name").in("id",ids);if(q.error)throw q.error;profiles=q.data||[];}
-  const names=Object.fromEntries(profiles.map(p=>[p.id,p.full_name||"Utilizador"]));
-  const safe=v=>escaparHTML(v===null||v===undefined||v===""?"—":String(v));
-  const field=(obj,key)=>obj&&Object.prototype.hasOwnProperty.call(obj,key)?obj[key]:undefined;
-  const snapshot=(snap)=>{
-   if(!snap||typeof snap!=="object")return "";
-   const owner=snap.owner||{},apt=snap.apartment||{},counter=snap.counter||{},tenant=snap.tenant||{};
-   const lines=[];
-   const add=(label,a,b)=>{if(a!==undefined||b!==undefined){if(String(a??"")!==String(b??""))lines.push('<li><b>'+label+':</b> '+safe(a)+' → '+safe(b)+'</li>');}};
-   return {owner,apt,counter,tenant};
-  };
-  let html="";
-  for(const row of rows){
-   const changes=row.changes||{};const before=changes.before||{};const after=changes.after||{};
-   const b=snapshot(before),a=snapshot(after);const diffs=[];
-   const add=(label,x,y)=>{if(x!==undefined||y!==undefined){if(String(x??"")!==String(y??""))diffs.push('<li><b>'+label+':</b> '+safe(x)+' → '+safe(y)+'</li>');}};
-   add("Proprietário",field(b.owner,"full_name"),field(a.owner,"full_name"));
-   add("Telefone do proprietário",field(b.owner,"phone"),field(a.owner,"phone"));
-   add("Código de cliente EPAL",field(b.owner,"client_number"),field(a.owner,"client_number"));
-   add("Bloco",field(b.apt,"block"),field(a.apt,"block"));
-   add("Andar",field(b.apt,"floor"),field(a.apt,"floor"));
-   add("Porta",field(b.apt,"door"),field(a.apt,"door"));
-   add("Tipo de conta",field(b.apt,"account_type"),field(a.apt,"account_type"));
-   add("Número do contador",field(b.counter,"meter_number"),field(a.counter,"meter_number"));
-   add("Diâmetro (mm)",field(b.counter,"diameter_mm"),field(a.counter,"diameter_mm"));
-   add("Leitura inicial",field(b.installation,"initial_reading"),field(a.installation,"initial_reading"));
-   add("Parametrizado",field(b.installation,"parametrized"),field(a.installation,"parametrized"));
-   add("Inquilino",field(b.tenant,"full_name"),field(a.tenant,"full_name"));
-   if(!diffs.length)diffs.push('<li>Foi registada uma edição. Consulte os dados antes/depois na base de dados para ver os campos técnicos.</li>');
-   html+='<article class="card" style="margin-top:12px;border-left:4px solid #1676b8">';
-   html+='<b>Data:</b> '+safe(dataHora(row.edited_at))+'<br><b>Alterado por:</b> '+safe(names[row.edited_by]||"Utilizador não identificado")+'<br><b>Referência da instalação:</b> '+safe(row.installation_id);
-   html+='<p><b>Alterações identificadas:</b></p><ul>'+diffs.join("")+'</ul></article>';
-  }
-  results.innerHTML=html;
-  status.textContent="Foram encontrados "+rows.length+" registo(s) de edição. São apresentados até 100 registos, do mais recente ao mais antigo.";
- }catch(error){status.textContent="Erro ao carregar histórico de edições: "+(error.message||String(error));}
- finally{if(button)button.disabled=false;}
 }
 
 </script>
