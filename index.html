@@ -863,6 +863,8 @@ async function exportarRelatorioPDF(){
    const local=[buildingMap[apt.building_id]||"—",apt.block?"Bloco "+apt.block:"",apt.floor?"Andar "+apt.floor:"",apt.door?"Porta "+apt.door:""].filter(Boolean).join(" · ");
    return `<tr><td>${esc(owner.full_name||"—")}</td><td>${esc(owner.client_number||"—")}</td><td>${esc(local)}</td><td>${esc(counterMap[row.counter_id]||"—")}</td><td>${dataFmt(row.installed_at)}</td><td>${row.removed_at?"SUBSTITUÍDO":"ATIVO"}</td></tr>`;
   }).join("");
+  const inicio=$("reportStart").value;
+  const fim=$("reportEnd").value;
   const periodo=(inicio?dataFmt(inicio):"Início") + " até " + (fim?dataFmt(fim):"Hoje");
   janela.document.open();
   janela.document.write(`<!DOCTYPE html><html lang="pt"><head><meta charset="UTF-8"><title>Relatório PRO ÁGUA KK5000</title><style>
