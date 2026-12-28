@@ -819,9 +819,12 @@ async function exportarRelatorioPDF(){
  if(currentRole!=="admin"){alert("Apenas o administrador pode gerar este relatório.");return;}
  const janela=window.open("","_blank");
  if(!janela){alert("Permita a abertura de janelas para gerar o PDF.");return;}
- const filtrados=await obterInstalacoesFiltradasRelatorio();
- if(!filtrados.length){janela.close();alert("Não existem instalações para gerar o PDF com os filtros escolhidos.");return;}
  try{
+  janela.document.open();
+  janela.document.write('<!DOCTYPE html><html lang="pt"><head><meta charset="UTF-8"><title>A preparar relatório</title></head><body style="font:16px Arial;padding:24px;color:#17324d">A preparar o relatório PRO ÁGUA KK5000...</body></html>');
+  janela.document.close();
+  const filtrados=await obterInstalacoesFiltradasRelatorio();
+  if(!filtrados.length){janela.close();alert("Não existem instalações para gerar o PDF com os filtros escolhidos.");return;}
   const apartmentIds=[...new Set(filtrados.map(x=>x.apartment_id).filter(Boolean))];
   const counterIds=[...new Set(filtrados.map(x=>x.counter_id).filter(Boolean))];
   const [apartmentsResult,relationsResult,countersResult]=await Promise.all([
@@ -886,7 +889,14 @@ async function exportarRelatorioPDF(){
   <div class="sign">Assinatura e validação</div>
   </body></html>`);
   janela.document.close();
- }catch(error){janela.close();alert("Não foi possível gerar o relatório PDF: "+error.message);}
+ }catch(error){
+  try{
+   janela.document.open();
+   janela.document.write('<!DOCTYPE html><html lang="pt"><head><meta charset="UTF-8"><title>Erro no relatório</title></head><body style="font:16px Arial;padding:24px;color:#17324d"><h2>Não foi possível gerar o relatório PDF</h2><p>'+escaparHTML(error&&error.message?error.message:String(error))+'</p><p>Volte ao PRO ÁGUA KK5000 e tente novamente.</p></body></html>');
+   janela.document.close();
+  }catch(_){}
+  alert("Não foi possível gerar o relatório PDF: "+(error&&error.message?error.message:String(error)));
+ }
 }
 
 async function exportarRelatorioCSV(){
